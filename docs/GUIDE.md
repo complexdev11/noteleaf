@@ -30,7 +30,21 @@ Click the paper name at the bottom right for ten template previews, paper colors
 
 **Fixed page** uses one printable sheet. **Continuous pages** stacks sheets and the footer **+** adds another. Click **∞** to add sheets automatically as you scroll down, with PDF boundaries visible between sheets. Click **∞** again to return to continuous pages. On a two-dimensional canvas, **∞** first switches it to vertical pages and keeps existing ink and images. Two-dimensional scrolling is available from **Paper → Layout**. The status bar stays visible when the window is maximized. Press **Ctrl+Z** or **Ctrl+Y** to undo or redo a page edit. **Ctrl+S** saves the live notebook, **Ctrl+Shift+S** saves a copy, and **Ctrl+Alt+S** opens Snipping Tool.
 
+## Quick jump, tags and the color ring
+
+Press **Ctrl+K** and type part of a page, section, tag, or command, then press **Enter**. Before you type, it lists the pages you opened last.
+
+Right-click a page and choose **Tags…** to label it. Tags work across sections. Filter by one with **All tags** in the Library, or type `#` and part of the tag in any search box.
+
+The color ring puts your pinned pens, six colors, the eraser and Select around the pen tip. Hold the pen's side button over the page, move toward one, and let go. A short click keeps the ring open so you can tap a choice. The right mouse button and **C** open it too. A color you pick changes the pen you are using, as it does in the pen's own panel.
+
+**Settings → Color ring** sets what the ring shows. Choose up to six colors and their order, choose up to six pens or follow the toolbar, show or hide the eraser and Select, and pick one of three sizes. While **Add new pen colors** is on, a color you pick in a pen's panel takes a place in the ring. Changing the ring's colors yourself turns that off.
+
+**Settings → Tablet and pen → Pen side button** changes what the button does: color ring, eraser, undo, select, or nothing. With the eraser, hold the button to erase and let go to return to the pen, or click it to switch. If the button does nothing, set it to right-click in the settings app that came with the tablet.
+
 ## Document export
+
+Press **Ctrl+S** to save as PDF. Choose **This page** or **Whole section**, then where to keep the file. A section becomes one PDF with its pages in sidebar order. Each page keeps its own paper, size and margins. Empty sheets at the end of an endless page are left out.
 
 Open **Export** to preview PDF, PNG, JPEG, SVG, and editable notebook output. For paginated exports, choose the sheet range, paper size, orientation, print margins, and page numbers. Saving applies any changed paper settings to the current page so its boundaries match the export. The paper picker supports manual page breaks and visible PDF guides. The preview flags objects that cross sheet edges.
 
@@ -40,7 +54,7 @@ Choose **Editable Noteleaf notebook** or press **Ctrl+Shift+S** to export an edi
 
 ## Autosave and recovery
 
-Autosave writes on a background thread after a pause in editing and also checks for pending edits during longer sessions. **Ctrl+S** saves immediately. Noteleaf flushes a complete checkpoint before replacing the notebook. After an interruption it can recover a completed checkpoint, the previous save, or a dated version. An incomplete write leaves the preceding notebook intact.
+Autosave writes on a background thread after a pause in editing and also checks for pending edits during longer sessions. **Ctrl+S** saves immediately, then offers a PDF. Noteleaf flushes a complete checkpoint before replacing the notebook. After an interruption it can recover a completed checkpoint, the previous save, or a dated version. An incomplete write leaves the preceding notebook intact.
 
 **Saved notebook versions** is available from Export and **Settings → Storage and backups**. It offers the preceding save, pre-upgrade copies, and up to eight dated versions. Dated versions are spaced at least five minutes apart while saving. Save a version as an editable copy and import it to recover individual pages. Earlier notebooks open in 4.0 and their pre-upgrade files are preserved.
 

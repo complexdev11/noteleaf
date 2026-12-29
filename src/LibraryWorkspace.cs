@@ -275,6 +275,7 @@ internal sealed partial class Noteleaf
         if (library == null) BuildLibrary();
         libraryFilter = filter;
         librarySection = section;
+        libraryTag = null;
         bool opening = !libraryOpen;
         libraryOpen = true;
         libraryFilters.Select(Array.IndexOf(LibraryFilterNames, filter), false);
@@ -351,6 +352,7 @@ internal sealed partial class Noteleaf
         librarySort.Click += delegate { ShowLibrarySort(); };
         DockPanel.SetDock(librarySort, Dock.Right);
         bar.Children.Add(librarySort);
+        BuildLibraryTags(bar);
         libraryFilters = new Segmented("Show pages", new[] { "All pages", "Favorites", "Recent" }, 0, delegate(int index)
         {
             libraryFilter = LibraryFilterNames[index];
@@ -398,6 +400,7 @@ internal sealed partial class Noteleaf
     {
         var pages = librarySection == null ? book.Sections.SelectMany(section => section.Pages) : librarySection.Pages;
         if (libraryFilter == "Favorites") pages = pages.Where(page => page.Favorite);
+        if (libraryTag != null) pages = pages.Where(page => HasTag(page, libraryTag));
         string query = librarySearch.Text.Trim();
         if (query.Length > 0) pages = pages.Where(page => PageMatches(page, query));
         if (libraryFilter == "Recent") return pages.Where(page => page.OpenedUtc.Year > 2000).OrderByDescending(page => page.OpenedUtc).Take(30).ToArray();
@@ -418,6 +421,7 @@ internal sealed partial class Noteleaf
         arrow.Margin = new Thickness(6, 1, 0, 0);
         ((StackPanel)librarySort.Content).Children.Add(arrow);
         librarySort.IsEnabled = libraryFilter != "Recent";
+        RefreshLibraryTags();
 
         libraryCovers.Children.Clear();
         foreach (var section in book.Sections) libraryCovers.Children.Add(CoverTile(section));
@@ -429,6 +433,7 @@ internal sealed partial class Noteleaf
         foreach (var page in notes) libraryPages.Children.Add(book.LibraryAsList ? LibraryRow(page) : LibraryCard(page));
         if (notes.Length > 0) return;
         string message = librarySearch.Text.Trim().Length > 0 ? "No pages match your search." :
+            libraryTag != null ? "No pages here are tagged #" + libraryTag + "." :
             libraryFilter == "Favorites" ? "No favorites yet. Right-click a page and choose Add to favorites." :
             libraryFilter == "Recent" ? "Pages you open will appear here." : "This section has no pages.";
         libraryPages.Children.Add(Label(message, Ui.Body, Muted, FontWeights.Normal, new Thickness(7, 18, 0, 0)));
@@ -546,7 +551,8 @@ internal sealed partial class Noteleaf
         title.TextTrimming = TextTrimming.CharacterEllipsis;
         name.Children.Add(title);
         stack.Children.Add(name);
-        var detail = Label(librarySection == null ? SectionNameOf(page) : OpenedText(page), Ui.Caption, Muted, FontWeights.Normal, new Thickness(1, 1, 1, 0));
+        string tags = TagText(page);
+        var detail = Label((tags.Length > 0 ? tags + "  " : "") + (librarySection == null ? SectionNameOf(page) : OpenedText(page)), Ui.Caption, Muted, FontWeights.Normal, new Thickness(1, 1, 1, 0));
         detail.TextTrimming = TextTrimming.CharacterEllipsis;
         stack.Children.Add(detail);
         card.Content = stack;
@@ -575,6 +581,14 @@ internal sealed partial class Noteleaf
         owner.TextTrimming = TextTrimming.CharacterEllipsis;
         DockPanel.SetDock(owner, Dock.Right);
         row.Children.Add(owner);
+        if (TagText(page).Length > 0)
+        {
+            var tags = Label(TagText(page), Ui.Small, AccentText, FontWeights.Normal, new Thickness(12, 0, 16, 0));
+            tags.MaxWidth = 170;
+            tags.TextTrimming = TextTrimming.CharacterEllipsis;
+            DockPanel.SetDock(tags, Dock.Right);
+            row.Children.Add(tags);
+        }
         if (page.Favorite) { var mark = FavoriteMark(); mark.Margin = new Thickness(0, 0, 12, 0); DockPanel.SetDock(mark, Dock.Right); row.Children.Add(mark); }
         var title = Label(DisplayTitle(page), Ui.Body, Ink);
         title.TextTrimming = TextTrimming.CharacterEllipsis;
@@ -590,7 +604,7 @@ internal sealed partial class Noteleaf
 
     private bool LibraryReorders
     {
-        get { return librarySection != null && libraryFilter == "All" && LibrarySort == "Section order" && librarySearch.Text.Trim().Length == 0; }
+        get { return librarySection != null && libraryTag == null && libraryFilter == "All" && LibrarySort == "Section order" && librarySearch.Text.Trim().Length == 0; }
     }
 
     private void SetupLibraryDrag()

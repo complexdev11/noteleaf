@@ -30,7 +30,7 @@ try {
         '.\CanvasClipboard.cs', '.\ClipboardVerification.cs'
         '.\ExportSurfaces.cs', '.\ExportWorkspace.cs', '.\StorageVerification.cs'
         '.\PageObjects.cs', '.\SelectionWorkspace.cs', '.\GestureWorkspace.cs', '.\GestureRecognition.cs', '.\ObjectVerification.cs'
-        '.\DesignSystem.cs', '.\WorkspaceLayout.cs', '.\LibraryWorkspace.cs', '.\SettingsWorkspace.cs', '.\PagePopover.cs', '.\DesignVerification.cs'
+        '.\DesignSystem.cs', '.\WorkspaceLayout.cs', '.\LibraryWorkspace.cs', '.\SettingsWorkspace.cs', '.\Tags.cs', '.\QuickJump.cs', '.\ColorRing.cs', '.\RingSettings.cs', '.\SavePdf.cs', '.\FeatureVerification.cs', '.\PagePopover.cs', '.\DesignVerification.cs'
     )
     & $compiler @compilerArguments
     if ($LASTEXITCODE -ne 0) { throw "Compilation failed with exit code $LASTEXITCODE." }

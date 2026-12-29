@@ -164,7 +164,7 @@ internal sealed partial class Noteleaf
 
     private void BeginHold(Point point)
     {
-        if (tool != "Pen" || IsPanning || imageMoveMode || quickDrag != QuickDrag.None || (!Gestures.HoldLines && !Gestures.HoldShapes)) return;
+        if (tool != "Pen" || IsPanning || imageMoveMode || RingOpen || quickDrag != QuickDrag.None || (!Gestures.HoldLines && !Gestures.HoldShapes)) return;
         ResetHold();
         holdTracking = true;
         holdAnchor = point;

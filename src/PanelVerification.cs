@@ -177,6 +177,13 @@ internal sealed partial class Noteleaf
             sample.PressReally(other, true);
             sample.PressReally(other);
             if (sample.current != other.Tag) failures.Add("A page did not open while its menu was showing");
+            // The right button over the page opens the color ring, and a press outside closes it
+            sample.ClosePopover();
+            sample.SetTool("Pen");
+            for (int attempt = 0; attempt < 2 && !sample.RingOpen; attempt++) sample.PressReally(sample.scroller, true);
+            if (!sample.RingOpen) failures.Add("The right button did not open the color ring");
+            sample.PressReally(sample.toolButtons["Eraser"]);
+            if (sample.RingOpen || sample.tool != "Eraser") failures.Add("Pressing a tool did not close the color ring and choose the tool");
             Require(failures.Count == 0, string.Join(". ", failures) + ". Covered by: " + string.Join(", ", covers) + ". Active: " + sample.IsActive + ", mouse over: " + Mouse.DirectlyOver + ", captured: " + Mouse.Captured + ".");
             report.Add("Pressing a button a second time closed its panel or menu, a third press opened it, and another button switched panels in one press. Test presses repeated because of other windows: " + retries + ". Covered by: " + string.Join(", ", covers) + ".");
         }

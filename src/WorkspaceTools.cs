@@ -28,7 +28,7 @@ internal sealed partial class Noteleaf
 
     private readonly TextBox searchBox = CreateTextInput();
     private readonly TextBlock pagesCaption = Label("Pages", 12, Muted, FontWeights.SemiBold);
-    private bool TypingText { get { return titleBox.IsKeyboardFocusWithin || searchBox.IsKeyboardFocusWithin || librarySearch.IsKeyboardFocusWithin; } }
+    private bool TypingText { get { return titleBox.IsKeyboardFocusWithin || searchBox.IsKeyboardFocusWithin || librarySearch.IsKeyboardFocusWithin || jumpBox.IsKeyboardFocusWithin; } }
 
     // Shift can be pressed before or during a stroke. Once engaged the stroke stays straight until the pen lifts.
     private Point? inkStart;
@@ -69,7 +69,7 @@ internal sealed partial class Noteleaf
     {
         inkGeneration++;
         ClearShiftLine();
-        if (current == null || tool != "Pen" || IsPanning || imageMoveMode || quickDrag != QuickDrag.None) return;
+        if (current == null || tool != "Pen" || IsPanning || imageMoveMode || RingOpen || quickDrag != QuickDrag.None) return;
         inkStart = inkLast = at;
         if (ShiftOnly) EngageShiftLine();
     }
@@ -125,7 +125,7 @@ internal sealed partial class Noteleaf
     {
         inkStart = null;
         if (shiftLine) { shiftLine = false; ResetAxis(); }
-        canvas.HideWetInk(ShiftOnly && IsActive && tool == "Pen" && !TypingText);
+        canvas.HideWetInk(RingOpen || ShiftOnly && IsActive && tool == "Pen" && !TypingText);
     }
 
     // Follow the pen's dominant direction until it has clearly left the start point, so a small wobble cannot pick the axis.
@@ -276,7 +276,7 @@ internal sealed partial class Noteleaf
     {
         var host = SearchField(searchBox, "Search pages");
         host.Margin = new Thickness(9, 2, 9, 6);
-        searchBox.ToolTip = "Search page titles and typed text (Ctrl+F)";
+        searchBox.ToolTip = "Search page titles, tags and typed text (Ctrl+F)";
         searchBox.TextChanged += delegate { if (activeSection != null) RebuildPageList(); };
         searchBox.PreviewKeyDown += delegate(object sender, KeyEventArgs e)
         {
@@ -340,7 +340,8 @@ internal sealed partial class Noteleaf
     private static bool PageMatches(Note page, string query)
     {
         Func<string, bool> matches = text => text != null && text.IndexOf(query, StringComparison.CurrentCultureIgnoreCase) >= 0;
-        return matches(DisplayTitle(page)) || page.Content.TextObjects.Any(item => matches(item.Text));
+        if (query[0] == '#') return TagsOf(page).Any(tag => matches("#" + tag));
+        return matches(DisplayTitle(page)) || TagsOf(page).Any(matches) || page.Content.TextObjects.Any(item => matches(item.Text));
     }
 
     private void ShowSearchResults()

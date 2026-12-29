@@ -37,6 +37,7 @@ internal sealed partial class Noteleaf
             new SettingsPage { Name = "Appearance", Icon = DropletIcon, Build = AppearanceSettings },
             new SettingsPage { Name = "Handwriting", Icon = PenIcon, Build = HandwritingSettingsPage },
             new SettingsPage { Name = "Tablet and pen", Icon = TabletIcon, Build = TabletSettings },
+            new SettingsPage { Name = "Color ring", Icon = RingIcon, Build = RingSettings },
             new SettingsPage { Name = "Gestures", Icon = GestureIcon, Build = GestureSettingsPage },
             new SettingsPage { Name = "Canvas and paper", Icon = PageIcon, Build = CanvasSettings },
             new SettingsPage { Name = "Shortcuts", Icon = KeyboardIcon, Build = ShortcutSettings },
@@ -188,7 +189,15 @@ internal sealed partial class Noteleaf
         {
             ChangeInk(delegate { book.Tools.Handwriting.PenOnly = on; });
         });
+        SettingChoice(group, "Pen side button", "Works over the page. The right mouse button does the same.", PenButtonNames, (int)book.Tools.PenButton, delegate(int index)
+        {
+            SaveSetting(delegate { book.Tools.PenButton = (PenButtonAction)index; });
+        });
+        SettingButton(group, "Color ring", "Choose its colors, pens, tools and size.", "Customize…", delegate { openSettingsPage("Color ring"); });
         SettingButton(group, "Tablet diagnostics", "See live pressure, tilt and sample rate while you write.", "Open test…", ShowHandwriting);
+        var help = Label("If the side button does nothing, set it to right-click in the settings app that came with the tablet.", Ui.Small, Muted, FontWeights.Normal, new Thickness(3, 8, 3, 0));
+        help.TextWrapping = TextWrapping.Wrap;
+        page.Children.Add(help);
         var devices = SettingGroup(page, "Detected devices");
         var tablets = Tablet.TabletDevices.Cast<TabletDevice>().Where(device => device.Type == TabletDeviceType.Stylus).ToArray();
         if (tablets.Length == 0) SettingRow(devices, "No pen tablet detected", "Connect the tablet, install its driver and turn on Windows Ink in the driver settings.", null);
@@ -238,12 +247,12 @@ internal sealed partial class Noteleaf
                 list.Children.Add(row);
             }
         };
-        group("Writing", new[] { "P", "Pen", "H", "Highlighter", "E", "Eraser", "1–9", "Choose a pen", "Shift", "Straight line while drawing" });
+        group("Writing", new[] { "P", "Pen", "H", "Highlighter", "E", "Eraser", "1–9", "Choose a pen", "C", "Color ring", "Shift", "Straight line while drawing" });
         group("Select and arrange", new[] { "L", "Lasso", "Ctrl+A", "Select all", "Ctrl+D", "Duplicate selection", "Backspace", "Delete selection", "Esc", "Select, move or resize" });
         group("Canvas", new[] { "Space", "Pan while held", "G", "Hand tool", "Ctrl+Scroll", "Zoom", "Ctrl+0", "Actual size", "F11", "Focus view" });
         group("Screenshots", new[] { book.Capture.VisibleShortcut, "Copy visible canvas", book.Capture.PageShortcut, "Copy entire page", "Ctrl+Alt+S", "Snip the screen", "Ctrl+V", "Paste an image" });
-        group("Pages", new[] { "Ctrl+T", "New page", "Ctrl+W", "Close tab", "Ctrl+Tab", "Next tab", "F2", "Rename page", "Ctrl+F", "Search pages", "Ctrl+L", "Library", "Ctrl+B", "Sidebar" });
-        group("Editing", new[] { "Ctrl+Z", "Undo", "Ctrl+Y", "Redo", "Ctrl+S", "Save now", "Ctrl+Shift+S", "Export editable copy", "Ctrl+,", "Settings", "F1", "Shortcuts" });
+        group("Pages", new[] { "Ctrl+K", "Quick jump", "Ctrl+T", "New page", "Ctrl+W", "Close tab", "Ctrl+Tab", "Next tab", "F2", "Rename page", "Ctrl+F", "Search pages", "Ctrl+L", "Library", "Ctrl+B", "Sidebar" });
+        group("Editing", new[] { "Ctrl+Z", "Undo", "Ctrl+Y", "Redo", "Ctrl+S", "Save, and save as PDF", "Ctrl+Shift+S", "Export editable copy", "Ctrl+,", "Settings", "F1", "Shortcuts" });
     }
 
     private bool recordingShortcut;

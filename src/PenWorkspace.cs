@@ -494,7 +494,7 @@ internal sealed partial class Noteleaf
         for (int i = 0; i < InkShades.Length; i++)
         {
             string value = InkShades[i];
-            var button = Swatch(InkShadeNames[i], (Color)ColorConverter.ConvertFromString(value), false, delegate { update(delegate { pen.Color = value; }); });
+            var button = Swatch(InkShadeNames[i], (Color)ColorConverter.ConvertFromString(value), false, delegate { update(delegate { pen.Color = value; RememberInk(value); }); });
             swatches.Children.Add(button);
             colorButtons.Add(button);
         }
@@ -502,7 +502,7 @@ internal sealed partial class Noteleaf
         {
             ClosePopover();
             var chosen = ChooseColor("Custom ink color", (Color)ColorConverter.ConvertFromString(pen.Color));
-            if (chosen.HasValue) update(delegate { pen.Color = AppearanceMath.Hex(chosen.Value); });
+            if (chosen.HasValue) update(delegate { pen.Color = AppearanceMath.Hex(chosen.Value); RememberInk(pen.Color); });
             ShowPenDetails(anchor, pen, initialTab);
         });
         customInk.Width = customInk.Height = Ui.ControlHeight;

@@ -220,15 +220,44 @@ internal sealed class ExportPage
     }
 }
 
+// One notebook page inside a PDF, and the sheets of it to write
+internal sealed class PdfPart
+{
+    public ExportPage Page;
+    public SheetLayout Layout;
+    public IList<int> Sheets;
+    public bool Grid = true;
+    public bool PageNumbers;
+    public bool Transparent;
+}
+
 internal static class PdfExport
 {
     public static void Write(Stream output, ExportPage page, SheetLayout layout, int first, int last, bool includeGrid,
         bool pageNumbers = false, bool transparentPaper = false)
     {
         if (first < 0 || first > last || last >= layout.Count) throw new ArgumentOutOfRangeException("first");
+        Write(output, new[] { new PdfPart { Page = page, Layout = layout, Sheets = Enumerable.Range(first, last - first + 1).ToArray(),
+            Grid = includeGrid, PageNumbers = pageNumbers, Transparent = transparentPaper } });
+    }
+
+    // Parts are taken one at a time, so only one page's pictures are in memory.
+    public static void Write(Stream output, IEnumerable<PdfPart> parts)
+    {
         var writer = new PdfObjects(output);
         int catalog = writer.Reserve();
         int tree = writer.Reserve();
+        var sheets = new List<int>();
+        foreach (var part in parts) WritePart(writer, tree, sheets, part.Page, part.Layout, part.Sheets, part.Grid, part.PageNumbers, part.Transparent);
+        writer.Object(tree, "<< /Type /Pages /Count " + sheets.Count + " /Kids [" +
+            string.Join(" ", sheets.Select(sheet => sheet + " 0 R")) + "] >>");
+        writer.Object(catalog, "<< /Type /Catalog /Pages " + tree + " 0 R >>");
+        writer.Finish(catalog);
+    }
+
+    private static void WritePart(PdfObjects writer, int tree, List<int> sheets, ExportPage page, SheetLayout layout, IEnumerable<int> chosen,
+        bool includeGrid, bool pageNumbers, bool transparentPaper)
+    {
         Color paperColor = PaperAppearance.Background(page.Paper.Color);
         var translucencies = new Dictionary<int, int>();
         foreach (var ink in page.Ink)
@@ -245,8 +274,7 @@ internal static class PdfExport
         if (pageNumbers) writer.Object(font, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
         var images = new Dictionary<ExportImage, int>();
         var objects = page.Objects.ToArray();
-        var sheets = new List<int>();
-        for (int index = first; index <= last; index++)
+        foreach (int index in chosen)
         {
             Rect rect = layout.Sheet(index);
             int surface = writer.Reserve();
@@ -313,10 +341,6 @@ internal static class PdfExport
                 ">> >> /Contents " + surface + " 0 R >>");
             sheets.Add(sheet);
         }
-        writer.Object(tree, "<< /Type /Pages /Count " + sheets.Count + " /Kids [" +
-            string.Join(" ", sheets.Select(sheet => sheet + " 0 R")) + "] >>");
-        writer.Object(catalog, "<< /Type /Catalog /Pages " + tree + " 0 R >>");
-        writer.Finish(catalog);
     }
 
     private static int OpacityKey(ExportInk ink) { return ink.Highlight ? 256 : ink.Color.A; }

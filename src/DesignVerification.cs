@@ -255,7 +255,7 @@ internal sealed partial class Noteleaf
                 sample.ClosePopover();
                 sample.verificationPreviewFolder = Path.Combine(folder, "settings" + theme);
                 Directory.CreateDirectory(sample.verificationPreviewFolder);
-                foreach (string category in new[] { "General", "Appearance", "Handwriting", "Tablet and pen", "Gestures", "Canvas and paper", "Shortcuts", "Screenshots and export", "Storage and backups", "Accessibility", "Advanced" })
+                foreach (string category in new[] { "General", "Appearance", "Handwriting", "Tablet and pen", "Color ring", "Gestures", "Canvas and paper", "Shortcuts", "Screenshots and export", "Storage and backups", "Accessibility", "Advanced" })
                     sample.ShowSettings(category);
                 sample.ChooseColor("Custom color", (Color)ColorConverter.ConvertFromString("#177F72"));
                 sample.ShowPaperPicker();

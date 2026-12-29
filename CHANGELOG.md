@@ -2,6 +2,26 @@
 
 Newest first.
 
+## 5.2.3, 2026-12-29
+
+- Ctrl+S saves the notebook and opens a Save as PDF menu: this page, or the whole section in one file.
+
+## 5.2.2, 2026-12-29
+
+- The color ring has the eraser at the left and Select at the right. Each can be hidden in Settings, Color ring.
+
+## 5.2.1, 2026-12-29
+
+- Color ring settings: choose the ring's colors and their order, its pens, and its size, with a live preview.
+
+## 5.2, 2026-12-29
+
+- Color ring: hold the pen's side button or the right mouse button over the page, move to a pen or color, and let go. A short click keeps it open. The C key opens it too.
+- Pen side button setting: color ring, eraser, undo, select, or nothing.
+- Quick jump: Ctrl+K goes to a page, section, tag, or command as you type.
+- Tags: label pages from their menu, filter by them in the Library, and find them in search.
+- Older versions open the notebook but drop tags if they save it.
+
 ## 5.1.2, 2026-12-29
 
 - New notebooks start with an example problem made for Noteleaf. Existing notebooks do not change.

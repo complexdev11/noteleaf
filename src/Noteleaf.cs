@@ -20,7 +20,7 @@ using Drawing = System.Drawing;
 
 [assembly: AssemblyTitle("Noteleaf")]
 [assembly: AssemblyProduct("Noteleaf")]
-[assembly: AssemblyVersion("5.1.2.0")]
+[assembly: AssemblyVersion("5.2.3.0")]
 
 public sealed class Notebook
 {
@@ -119,12 +119,27 @@ public sealed class InkOptions
     public ObjectFilter SelectionFilters { get; set; }
     // Set once, when the select tool switched from the lasso to a box as its normal mode.
     public bool BoxSelectionApplied { get; set; }
+    public PenButtonAction PenButton { get; set; }
+    // Replaced as a whole, because a save may be reading it.
+    public List<string> RecentColors { get; set; }
+    public int RecentPlace { get; set; }
+    public bool RingKeepsColors { get; set; }
+    // Off shows the pens pinned to the toolbar.
+    public bool RingPensChosen { get; set; }
+    public bool RingHidesEraser { get; set; }
+    public bool RingHidesSelect { get; set; }
+    public List<string> RingPenIds { get; set; }
+    public int RingSize { get; set; }
+    public bool ShouldSerializeRingPenIds() { return RingPensChosen && RingPenIds != null; }
+    public bool ShouldSerializeRecentColors() { return RecentColors != null && RecentColors.Count > 0; }
+    public bool ShouldSerializeRecentPlace() { return RecentPlace > 0; }
     public InkOptions()
     {
         Pens = new List<PenPreset>();
         Handwriting = HandwritingSettings.Preset("Natural");
         HandwritingPresets = new List<SavedHandwritingPreset>();
         EraserSize = 14;
+        RingSize = 1;
         SelectionFilters = ObjectFilter.All;
     }
     public void FillPresets()
@@ -210,7 +225,9 @@ public sealed class Note
     public string Title { get; set; }
     public bool Favorite { get; set; }
     public DateTime OpenedUtc { get; set; }
+    public List<string> Tags { get; set; }
     public NoteContent Content { get; set; }
+    public bool ShouldSerializeTags() { return Tags != null && Tags.Count > 0; }
     public Note() { Id = Guid.NewGuid().ToString("N"); Title = "Untitled page"; Content = new NoteContent(); }
     internal Note CopyForSave() { return (Note)MemberwiseClone(); }
 }
@@ -729,6 +746,7 @@ internal sealed partial class Noteleaf : Window
         canvas.AllowDrop = true;
         canvas.Loaded += delegate { canvas.RefreshDevices(); };
         scroller.ScrollChanged += ExtendWhileScrolling;
+        SetupPenButton();
         SetupNavigationInput();
         SetupQuickCanvasTools();
         canvas.StrokeCollected += CollectPageStroke;
@@ -1328,6 +1346,7 @@ internal sealed partial class Noteleaf : Window
             RebuildPageList();
             ScheduleSave();
         }));
+        panel.Children.Add(PopoverAction("Tags…", TagIcon, delegate { ShowPageTags(anchor, page); }));
         if (activeSection.Pages.Count > 1 && activeSection.Pages.Contains(page))
         {
             panel.Children.Add(MenuLine());
@@ -1363,7 +1382,7 @@ internal sealed partial class Noteleaf : Window
         if (owner == null) return;
         FinishGesture();
         var name = DisplayTitle(page);
-        var copy = new Note { Title = name.Substring(0, Math.Min(name.Length, 95)) + " copy", Content = page.Content };
+        var copy = new Note { Title = name.Substring(0, Math.Min(name.Length, 95)) + " copy", Content = page.Content, Tags = page.Tags };
         owner.Pages.Insert(owner.Pages.IndexOf(page) + 1, copy);
         RebuildPageList();
         if (!LibraryOpen) OpenNote(copy);
@@ -1848,7 +1867,10 @@ internal sealed partial class Noteleaf : Window
     private void HandleShortcut(object sender, KeyEventArgs e)
     {
         var keys = Keyboard.Modifiers;
-        if (keys == ModifierKeys.Control && (e.Key == Key.N || e.Key == Key.T)) AddNote();
+        if (JumpOpen) { e.Handled = HandleJumpKey(e.Key, keys); return; }
+        if (RingOpen && HandleRingKey(e.Key)) { e.Handled = true; return; }
+        if (keys == ModifierKeys.Control && e.Key == Key.K) ShowQuickJump();
+        else if (keys == ModifierKeys.Control && (e.Key == Key.N || e.Key == Key.T)) AddNote();
         else if (keys == ModifierKeys.Control && e.Key == Key.W)
         {
             if (activeTab != null) CloseTab(activeTab);
@@ -1862,7 +1884,7 @@ internal sealed partial class Noteleaf : Window
                 OpenNote(tabs[next].Page);
             }
         }
-        else if (keys == ModifierKeys.Control && e.Key == Key.S) { if (Save()) SetStatus("Notebook saved on this PC."); }
+        else if (keys == ModifierKeys.Control && e.Key == Key.S) { if (!e.IsRepeat) ShowSavePdf(); }
         else if (keys == (ModifierKeys.Control | ModifierKeys.Shift) && e.Key == Key.S) ExportNotebookCopy();
         else if (keys == ModifierKeys.Control && e.Key == Key.F) OpenSearch();
         else if (keys == ModifierKeys.None && e.Key == Key.F1) ShowShortcuts();
@@ -1888,6 +1910,7 @@ internal sealed partial class Noteleaf : Window
         else if (keys == ModifierKeys.None && e.Key == Key.P) ChooseWritingPen();
         else if (keys == ModifierKeys.None && e.Key == Key.H) ChooseHighlighter();
         else if (keys == ModifierKeys.None && e.Key == Key.E) SetTool("Eraser");
+        else if (keys == ModifierKeys.None && e.Key == Key.C) { if (!e.IsRepeat) ShowColorRingFromKeys(); }
         else if (keys == ModifierKeys.None && e.Key == Key.G && !NavigationBlocked) SetTool("Hand");
         else if (keys == ModifierKeys.None && e.Key == Key.L) SetTool("Lasso");
         else if (keys == ModifierKeys.None && e.Key == Key.Space && (scroller.IsMouseOver || !(Keyboard.FocusedElement is ButtonBase)))
@@ -2192,6 +2215,7 @@ internal sealed partial class Noteleaf : Window
             if (VerifyRuns("objects")) { VerifyObjectTools(path, report); VerifyCanvasClipboard(path, report); }
             if (VerifyRuns("design")) VerifyDesign(path, report);
             if (VerifyRuns("panels")) VerifyPanelToggles(path, report);
+            if (VerifyRuns("features")) VerifyFeatures(path, report);
             if (VerifyRuns("tools")) { VerifyQuickTools(path, report); VerifyWorkspaceTools(path, report); VerifyMotion(path, report); }
             if (VerifyRuns("storage")) VerifyExportAndStorage(path, report);
             if (!VerifyRuns("core"))

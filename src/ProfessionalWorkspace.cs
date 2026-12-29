@@ -169,10 +169,16 @@ internal sealed partial class Noteleaf
 
     private ExportPage PrepareExport(string outputTone = null)
     {
-        var page = new ExportPage { Paper = paperOptions.Copy() };
-        page.Paper.Color = outputTone ?? paperTone;
+        var paper = paperOptions.Copy();
+        paper.Color = outputTone ?? paperTone;
+        return BuildExport(paper, PageItems());
+    }
+
+    private static ExportPage BuildExport(DocumentPaper paper, IEnumerable<PageItem> items)
+    {
+        var page = new ExportPage { Paper = paper };
         int index = 0;
-        foreach (var item in PageItems())
+        foreach (var item in items)
         {
             int layer = index++;
             var image = item.Element as Image;

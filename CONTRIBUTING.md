@@ -18,7 +18,7 @@ This makes `src\Noteleaf.exe`. The compiler supports **C# 5 only**, so there is 
 .\tools\verify.ps1
 ```
 
-Eight groups run at the same time against separate test notebooks, never your own. Run one with `-Groups ink`. Windows open and close during the run, and the `panels` group moves the pointer for a moment.
+Nine groups run at the same time against separate test notebooks, never your own. Run one with `-Groups ink`. Windows open and close during the run, and the `panels` group moves the pointer for a moment.
 
 Opening `Noteleaf.exe` normally uses your real notebook in `%LocalAppData%\Noteleaf`.
 
@@ -31,10 +31,11 @@ Opening `Noteleaf.exe` normally uses your real notebook in `%LocalAppData%\Notel
 | Window, commands, undo, startup | `Noteleaf.cs` |
 | Shared controls and colors | `DesignSystem.cs`, `WorkspaceVisuals.cs`, `Appearance.cs`, `ThemedControls.xaml` |
 | Sidebar, tabs, library, settings | `WorkspaceLayout.cs`, `LibraryWorkspace.cs`, `SettingsWorkspace.cs` |
+| Color ring, Quick jump, tags | `ColorRing.cs`, `RingSettings.cs`, `QuickJump.cs`, `Tags.cs` |
 | Motion | `Motion.cs`, `Glider.cs` |
 | Handwriting | `StudyInkCanvas.cs`, `PenStyles.cs`, `InkSnapshots.cs` |
 | Selection, erasing, gestures | `PageObjects.cs`, `SelectionWorkspace.cs`, `GestureRecognition.cs`, `GestureWorkspace.cs` |
-| Paper and export | `PaperTemplates.cs`, `PaperWorkspace.cs`, `DocumentExport.cs`, `ExportSurfaces.cs` |
+| Paper and export | `PaperTemplates.cs`, `PaperWorkspace.cs`, `DocumentExport.cs`, `ExportSurfaces.cs`, `SavePdf.cs` |
 | Saving and recovery | `NotebookStorage.cs`, `NotebookFiles.cs` |
 | Tests | `*Verification.cs` |
 

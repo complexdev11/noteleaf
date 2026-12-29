@@ -1,7 +1,7 @@
 # Runs Noteleaf's test groups at the same time, each in its own folder. Exit code 0 means all passed.
 param(
     [string]$Exe,
-    [string[]]$Groups = @('core', 'appearance', 'ink', 'objects', 'tools', 'panels', 'storage', 'design'),
+    [string[]]$Groups = @('core', 'appearance', 'ink', 'objects', 'tools', 'panels', 'features', 'storage', 'design'),
     [string]$Output
 )
 $ErrorActionPreference = 'Stop'
@@ -13,7 +13,7 @@ if (!$Output) { $Output = Join-Path $root ('.verify\' + (Get-Date -Format 'yyyyM
 if (Test-Path -LiteralPath $Output) { throw "$Output already exists. Each run needs a new folder." }
 # powershell -File passes "a,b" as one string.
 $Groups = @($Groups | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
-$known = 'core', 'appearance', 'ink', 'objects', 'tools', 'panels', 'storage', 'design'
+$known = 'core', 'appearance', 'ink', 'objects', 'tools', 'panels', 'features', 'storage', 'design'
 $unknown = @($Groups | Where-Object { $known -notcontains $_ })
 if ($unknown.Count) { throw "Unknown group: $($unknown -join ', '). Choose from $($known -join ', ')." }
 

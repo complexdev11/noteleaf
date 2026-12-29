@@ -139,7 +139,8 @@ internal sealed partial class Noteleaf
         DockPanel.SetDock(documentActions, Dock.Right);
         dock.Children.Add(documentActions);
         documentActions.Children.Add(TitleButton(CameraIcon, "Snip the screen (Ctrl+Alt+S)", SnipScreen));
-        documentActions.Children.Add(TitleButton(ExportIcon, "Export as PDF or image", ShowExport));
+        exportButton = TitleButton(ExportIcon, "Export as PDF or image", ShowExport);
+        documentActions.Children.Add(exportButton);
         var pageOptions = TitleButton(MoreIcon, "Page options", null);
         pageOptions.Click += delegate { if (current != null) ShowPageOptions(pageOptions, current); };
         documentActions.Children.Add(pageOptions);
