@@ -127,7 +127,9 @@ internal sealed partial class Noteleaf
         selectionColor = SelectionButton(DropletIcon, "Change color", RecolorSelection);
         selectionDelete = SelectionButton(TrashIcon, "Delete (Del)", DeleteSelection);
         selectionDelete.Foreground = Danger;
+        clearSelected = ChatButton("Clear handwriting", ClearIcon, delegate { ShowAsk(true); });
         row.Children.Add(selectionColor);
+        row.Children.Add(clearSelected);
         row.Children.Add(Divider());
         row.Children.Add(selectionDelete);
         var more = SelectionButton(MoreIcon, "More selection actions", null);
@@ -137,6 +139,7 @@ internal sealed partial class Noteleaf
             CornerRadius = new CornerRadius(Ui.RadiusPanel), Padding = new Thickness(4), Child = row, Visibility = Visibility.Collapsed,
             Effect = Elevation(1) };
         selectionOverlay.Children.Add(selectionToolbar);
+        BuildChatBar();
         selectionOverlay.SizeChanged += delegate { RefreshSelection(); };
     }
 
@@ -153,6 +156,7 @@ internal sealed partial class Noteleaf
     {
         if (selectionSurface == null || selectionToolbar == null) return;
         selectionSurface.InvalidateVisual();
+        UpdateChatBar();
         if (current == null || tool != "Lasso" || IsPanning || imageMoveMode || selectionAction != SelectionAction.None || selection.Count == 0 ||
             !selectionOverlay.IsLoaded)
         {
@@ -168,6 +172,7 @@ internal sealed partial class Noteleaf
         }
         var view = canvas.TransformToVisual(selectionOverlay).TransformBounds(bounds);
         selectionColor.IsEnabled = selectionDelete.IsEnabled = selected.Any(item => !item.Locked);
+        clearSelected.Visibility = ClearableImage() == null ? Visibility.Collapsed : Visibility.Visible;
         bool appearing = selectionToolbar.Visibility != Visibility.Visible;
         selectionToolbar.Visibility = Visibility.Visible;
         if (appearing) Reveal(selectionToolbar, 12, 140, Snap);

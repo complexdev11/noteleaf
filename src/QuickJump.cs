@@ -215,12 +215,20 @@ internal sealed partial class Noteleaf
         command("Favorites", null, StarIcon, "library", delegate { ShowLibrary("Favorites", null); });
         command("Recent pages", null, ClockIcon, "library", delegate { ShowLibrary("Recent", null); });
         command("Show or hide the sidebar", "Ctrl+B", SidebarIcon, null, ToggleSidebar);
+        command(book.SpotifyControls ? "Turn off Spotify controls" : "Turn on Spotify controls", null, NoteIcon, "music player", delegate { SetSpotifyControls(!book.SpotifyControls); });
+        if (book.SpotifyControls)
+        {
+            command("Spotify: search and queue", null, NoteIcon, "music song add", ShowSpotifyQueue);
+            command("Spotify: play or pause", null, NoteIcon, "music", delegate { RunSpotify("toggle"); });
+            command("Spotify: next track", null, NoteIcon, "music skip song", delegate { RunSpotify("next"); });
+            command("Spotify: previous track", null, NoteIcon, "music back song", delegate { RunSpotify("previous"); });
+        }
         command("Save now", null, DiskIcon, null, delegate { if (Save()) SetStatus("Notebook saved on this PC."); });
         command("Import a notebook copy", null, FolderIcon, "open file", ImportNotebookCopy);
         command("Dark appearance", null, DropletIcon, "theme night mode", delegate { UseAppearance("Dark"); });
         command("Light appearance", null, DropletIcon, "theme day mode", delegate { UseAppearance("Light"); });
         foreach (string name in new[] { "General", "Appearance", "Handwriting", "Tablet and pen", "Color ring", "Gestures", "Canvas and paper", "Shortcuts",
-            "Screenshots and export", "Storage and backups", "Accessibility", "Advanced" })
+            "Screenshots and export", "Spotify", "Storage and backups", "Accessibility", "Advanced" })
         {
             string category = name;
             command(category + " settings", category == "Shortcuts" ? "F1" : null, GearIcon, category == "Tablet and pen" ? "options side button" : "options preferences", delegate { ShowSettings(category); });
@@ -255,6 +263,7 @@ internal sealed partial class Noteleaf
         onPage("Copy visible canvas", book.Capture.VisibleShortcut, CameraIcon, "screenshot", delegate { CopyCanvas(false); });
         onPage("Copy entire page", book.Capture.PageShortcut, CameraIcon, "screenshot", delegate { CopyCanvas(true); });
         onPage("Snip the screen", "Ctrl+Alt+S", CameraIcon, "screenshot", SnipScreen);
+        onPage("Check solution", null, ChatIcon, "chatgpt claude ask", delegate { ShowAsk(false); });
         onPage("Save as PDF", "Ctrl+S", ExportIcon, "export page section", ShowSavePdf);
         onPage("Export or print", null, ExportIcon, "pdf png save", ShowExport);
         onPage("Focus view", "F11", FocusIcon, "full screen", ToggleFocusView);

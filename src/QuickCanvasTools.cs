@@ -284,6 +284,7 @@ internal sealed partial class Noteleaf
         Vector delta = at - quickStart;
         if (quickDrag == QuickDrag.Image)
         {
+            if (chatBarState != null) UpdateChatBar();
             quickTransform = Matrix.Identity;
             if (quickHandle >= 0) quickTransform = QuickResize(delta);
             else quickTransform.Translate(KeepInRange(delta.X, -quickBounds.Left, canvas.Width - quickBounds.Right),
@@ -343,6 +344,7 @@ internal sealed partial class Noteleaf
         selectionSurface.InvalidateVisual();
         ResetAxis();
         if (imageMoveMode) canvas.Cursor = Cursors.Arrow;
+        UpdateChatBar();
         if (stylus != null && stylus.Captured == canvas) stylus.Capture(null);
         if (stylus == null && canvas.IsMouseCaptured) canvas.ReleaseMouseCapture();
     }

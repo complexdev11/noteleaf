@@ -16,8 +16,22 @@ internal sealed partial class Noteleaf
     private static readonly string[] LayoutNames = { "Fixed page", "Continuous pages", "Infinite vertical canvas", "Infinite two-dimensional canvas" };
     private DocumentPaper paperOptions = new DocumentPaper();
     private Button addPaperButton;
+    private Button cornerAddButton;
+    private Border pageFrame;
     private SheetLayout cachedPaperLayout;
     private bool IsInfinitePaper { get { return paperOptions.Mode == SheetMode.InfiniteVertical || paperOptions.Mode == SheetMode.InfiniteCanvas; } }
+
+    // Pages that stand below each other are shown with a gap in place of a line.
+    private const double PageGap = 12;
+    private bool PagesHaveGaps { get { return paperOptions.Mode == SheetMode.Continuous || paperOptions.Mode == SheetMode.InfiniteVertical; } }
+
+    private PagePrintSettings ScreenGuides()
+    {
+        if (!PagesHaveGaps || !printSettings.Guides) return printSettings;
+        var shown = printSettings.Copy();
+        shown.Guides = false;
+        return shown;
+    }
 
     private static DocumentPaper ReadPaper(NoteContent content)
     {
@@ -57,6 +71,11 @@ internal sealed partial class Noteleaf
         infiniteButton.ToolTip = vertical ? "Switch to continuous pages" : "Add pages automatically as you scroll down";
         System.Windows.Automation.AutomationProperties.SetItemStatus(infiniteButton, vertical ? "On" : "Off");
         addPaperButton.IsEnabled = paperOptions.Mode != SheetMode.Fixed;
+        string add = paperOptions.Mode == SheetMode.Fixed ? "Add a new page to this section" : "Add a page below";
+        cornerAddButton.Visibility = IsInfinitePaper ? Visibility.Collapsed : Visibility.Visible;
+        cornerAddButton.ToolTip = add;
+        pageFrame.BorderBrush = PagesHaveGaps ? Brushes.Transparent : PaperEdge;
+        System.Windows.Automation.AutomationProperties.SetName(cornerAddButton, add);
         if (paperSurface != null) paperSurface.Refresh();
         RefreshPrintGuides();
         RefreshMinimap();
@@ -86,6 +105,20 @@ internal sealed partial class Noteleaf
         ExtendPaperHeight(CanvasSheets().Bottom + 1);
         Commit();
         SetStatus("Added a sheet below.");
+    }
+
+    // The plus under the paper's corner. A fixed page is always one sheet, so it gets a new page after it instead.
+    private void AddFromCorner()
+    {
+        if (paperOptions.Mode == SheetMode.Fixed) { AddNote(); return; }
+        int added = CanvasSheets().Rows;
+        AddPaperSheet();
+        var layout = CanvasSheets();
+        if (layout.Rows <= added) return;
+        // Shows the top of the new sheet with a little of the one above it.
+        UpdateLayout();
+        double top = canvas.TranslatePoint(new Point(0, layout.Sheet(added * layout.Columns).Top), scroller).Y;
+        scroller.ScrollToVerticalOffset(scroller.VerticalOffset + top - scroller.ViewportHeight * .2);
     }
 
     private void ExtendPaperHeight(double height)
@@ -419,10 +452,22 @@ internal sealed partial class Noteleaf
         printing.Guides = guides.IsChecked == true;
         var dashed = Check(pdfPanel, "Dashed automatic boundaries", printing.Dashed);
         var numbers = Check(pdfPanel, "Number sheets on canvas and in PDF", printing.PageNumbers);
+        var lineControls = new StackPanel();
         guides.Click += delegate { printing.Guides = guides.IsChecked == true; refresh(); };
         dashed.Click += delegate { printing.Dashed = dashed.IsChecked == true; refresh(); };
         numbers.Click += delegate { printing.PageNumbers = numbers.IsChecked == true; refresh(); };
-        PaperSlider(pdfPanel, "Boundary thickness", 1, 12, printing.BoundaryThickness, .5, " px", value => { printing.BoundaryThickness = value; refresh(); });
+        pdfPanel.Children.Add(lineControls);
+        PaperSlider(lineControls, "Boundary thickness", 1, 12, printing.BoundaryThickness, .5, " px", value => { printing.BoundaryThickness = value; refresh(); });
+        var lineHelp = Label("Pages below each other are shown with a small gap. Boundary lines are for two-dimensional canvases.",
+            11, Muted, FontWeights.Normal, new Thickness(0, 2, 0, 7));
+        lineHelp.TextWrapping = TextWrapping.Wrap;
+        pdfPanel.Children.Add(lineHelp);
+        Action describeLines = delegate
+        {
+            bool lines = pending.Mode == SheetMode.InfiniteCanvas;
+            guides.IsEnabled = dashed.IsEnabled = lineControls.IsEnabled = lines;
+            lineHelp.Visibility = lines || pending.Mode == SheetMode.Fixed ? Visibility.Collapsed : Visibility.Visible;
+        };
         AddMarginEditor(layoutPanel, "Writing margins · mm", pending.Margins, refresh, numberFields);
         var layoutHelp = Label("", 12, Muted, FontWeights.Normal, new Thickness(0, 10, 0, 5));
         layoutHelp.TextWrapping = TextWrapping.Wrap;
@@ -486,11 +531,11 @@ internal sealed partial class Noteleaf
             pending.Mode = (SheetMode)mode.SelectedIndex;
             fitWidth.IsEnabled = pending.Mode == SheetMode.InfiniteCanvas;
             if (pending.Mode == SheetMode.InfiniteVertical) { printing.Guides = true; guides.IsChecked = true; }
-            guides.IsEnabled = pending.Mode != SheetMode.InfiniteVertical;
+            describeLines();
             describeMode();
             refresh();
         };
-        guides.IsEnabled = pending.Mode != SheetMode.InfiniteVertical;
+        describeLines();
         describeMode();
         apply.Click += delegate
         {

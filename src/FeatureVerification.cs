@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 
 // Tags, quick jump, the color ring and the pen's side button.
 internal sealed partial class Noteleaf
@@ -36,6 +37,8 @@ internal sealed partial class Noteleaf
             sample.VerifyQuickJump(folder, report, circuits);
             sample.VerifyPenButton(folder, report);
             sample.VerifySavePdf(folder, report, signals);
+            sample.VerifyChat(folder, report, signals);
+            sample.VerifySpotify(folder, report);
             Require(sample.Save(), "The notebook with tags could not be saved.");
         }
         finally { sample.Close(); }
@@ -138,6 +141,99 @@ internal sealed partial class Noteleaf
         int history = undo.Count;
 
         Require(count(save("This page.pdf", new[] { notes[2] })) == 1 && grown > 3, "The page PDF kept the empty sheets of an endless page.");
+        // An empty sheet between two used ones, an empty page, and numbers without a gap
+        var gap = new Note { Title = "Gap" };
+        var blank = new Note { Title = "Blank" };
+        section.Pages.Add(gap);
+        section.Pages.Add(blank);
+        OpenNote(gap);
+        Require(paperOptions.Mode == SheetMode.Continuous && cornerAddButton.Visibility == Visibility.Visible, "A page that does not grow has no plus button.");
+        printSettings.PageNumbers = true;
+        RefreshPaper();
+        Commit();
+        int sheets = CanvasSheets().Count, steps = undo.Count;
+        cornerAddButton.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+        RunFor(100);
+        Require(CanvasSheets().Count == sheets + 1 && undo.Count == steps + 1, "The plus button did not add one sheet that can be undone.");
+        double newTop = canvas.TranslatePoint(new Point(0, CanvasSheets().Sheet(sheets).Top), scroller).Y;
+        Require(newTop >= 0 && newTop < scroller.ViewportHeight * .8, "The new sheet is not in view.");
+        while (CanvasSheets().Count < 3) AddFromCorner();
+        double third = CanvasSheets().Sheet(2).Top + 80;
+        canvas.Strokes.Add(FixtureStroke(90, 200, 260, Colors.Black));
+        canvas.Strokes.Add(FixtureStroke(90, third, 260, Colors.Black));
+        Commit();
+        string gapPdf = save("Gap.pdf", new[] { gap });
+        Require(count(gapPdf) == 2 && PdfNumbers(Path.Combine(folder, "Gap.pdf")).SequenceEqual(new[] { "1", "2" }), "The empty sheet in the middle was kept or left a gap in the numbers.");
+        Require(count(save("Gap and blank.pdf", new[] { gap, blank })) == 2, "A page without content was saved.");
+        Require(!HasMarks(blank.Content) && section.Pages.Contains(blank), "The empty page was not kept in the notebook.");
+        foreach (bool dark in new[] { false, true })
+        {
+            UseAppearance(dark ? "Dark" : "Light");
+            scroller.ScrollToEnd();
+            RunFor(200);
+            var corner = cornerAddButton.TranslatePoint(new Point(cornerAddButton.ActualWidth, 0), canvas);
+            Require(corner.Y >= canvas.ActualHeight, "The plus button covers the paper.");
+            SavePng(Render((FrameworkElement)Content, 1), Path.Combine(folder, "Plus button" + (dark ? " dark.png" : " light.png")));
+        }
+        // The gap between pages: drawn in the workspace's color under the ink, for both kinds of stacked pages
+        var across = FixtureStroke(90, CanvasSheets().Sheet(1).Top, 260, Colors.Black);
+        canvas.Strokes.Add(across);
+        Commit();
+        foreach (bool dark in new[] { false, true })
+            foreach (bool endless in new[] { false, true })
+            {
+                paperOptions.Mode = endless ? SheetMode.InfiniteVertical : SheetMode.Continuous;
+                RefreshPaper();
+                UseAppearance(dark ? "Dark" : "Light");
+                double edge = CanvasSheets().Sheet(1).Top;
+                scroller.ScrollToVerticalOffset((edge - 300) * pageScale.ScaleX);
+                RunFor(200);
+                var root = (FrameworkElement)Content;
+                var picture = Render(root, 1);
+                Func<double, Color> at = y =>
+                {
+                    var point = canvas.TranslatePoint(new Point(500, y), root);
+                    var pixel = new byte[4];
+                    new FormatConvertedBitmap(picture, PixelFormats.Bgra32, null, 0).CopyPixels(new Int32Rect((int)point.X, (int)point.Y, 1, 1), pixel, 4, 0);
+                    return Color.FromRgb(pixel[2], pixel[1], pixel[0]);
+                };
+                Func<Color, Color, bool> same = (a, b) => Math.Abs(a.R - b.R) < 4 && Math.Abs(a.G - b.G) < 4 && Math.Abs(a.B - b.B) < 4;
+                Require(same(at(edge), Workspace.Color) && same(at(edge - 3), Workspace.Color) && same(at(edge + 3), Workspace.Color), "There is no gap between the pages.");
+                Require(!same(at(edge - 12), Workspace.Color) && !same(at(edge + 12), Workspace.Color), "The gap is too large.");
+                SavePng(picture, Path.Combine(folder, "Page gap" + (endless ? " endless" : "") + (dark ? " dark.png" : " light.png")));
+            }
+        paperOptions.Mode = SheetMode.Continuous;
+        canvas.Strokes.RemoveAt(canvas.Strokes.Count - 1);
+        RefreshPaper();
+        Commit();
+        var review = new ExportReview(this);
+        try
+        {
+            review.SetPreviewOptions(DocumentExportKind.Pdf, 0, 1, false, 0);
+            Require(review.Ready && review.PdfSheets.SequenceEqual(new[] { 0, 2 }), "The export window keeps the empty sheet.");
+        }
+        finally { review.Window.Close(); }
+        paperOptions.Mode = SheetMode.InfiniteVertical;
+        RefreshPaper();
+        Require(cornerAddButton.Visibility == Visibility.Collapsed, "An endless page shows the plus button.");
+        paperOptions.Mode = SheetMode.Continuous;
+        RefreshPaper();
+        OpenNote(notes[2]);
+        Require(cornerAddButton.Visibility == Visibility.Collapsed, "An endless page shows the plus button after opening.");
+        OpenNote(blank);
+        paperOptions.Mode = SheetMode.Fixed;
+        RefreshPaper();
+        int inSection = activeSection.Pages.Count;
+        cornerAddButton.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+        EndRename();
+        Require(CanvasSheets().Count >= 1 && activeSection.Pages.Count == inSection + 1 && current != blank, "The plus button on a fixed page did not add a page to the section.");
+        var extra = current;
+        OpenNote(notes[2]);
+        section.Pages.Remove(extra);
+        section.Pages.Remove(gap);
+        section.Pages.Remove(blank);
+        RebuildPageList();
+
         int each = notes.Sum(page => count(save("Single.pdf", new[] { page })));
         string whole = save("Whole section.pdf", notes);
         Require(count(whole) == each && each >= 3, "The section PDF does not hold every page.");
@@ -167,7 +263,174 @@ internal sealed partial class Noteleaf
         ShowSavePdf();
         Require(popover == null, "The PDF menu opened over the library.");
         CloseLibrary();
-        report.Add("Ctrl+S saved the page and the whole section as PDF, kept each page's sheet size, left out empty endless sheets and did not change the notebook.");
+        report.Add("Ctrl+S saved the page and the whole section as PDF, kept each page's sheet size, left out empty sheets and pages, numbered the rest without gaps, added sheets with the plus button and did not change the notebook.");
+    }
+
+    // The panel only, with made-up music. The real app on this PC is left alone.
+    private void VerifySpotify(string folder, List<string> report)
+    {
+        Require(!book.SpotifyControls && spotify == null && spotifyRow.Visibility == Visibility.Collapsed && spotifyFooter.Visibility == Visibility.Collapsed, "The Spotify controls are on without being asked.");
+        book.SpotifyControls = true;
+        PlaceSpotify();
+        UpdateLayout();
+        Require(spotifyCard.IsVisible && spotify == null, "The Spotify panel did not appear in the sidebar.");
+        Func<string, Button> find = name => FindPenControl<Button>(spotifyCard, name);
+        double height = spotifyRow.ActualHeight;
+        Require(!find("Play").IsEnabled && !find("Next track").IsEnabled, "Buttons work while Spotify is closed.");
+        SavePng(Render((FrameworkElement)Content, 1), Path.Combine(folder, "Spotify closed.png"));
+        var art = new DrawingVisual();
+        using (var draw = art.RenderOpen()) { draw.DrawRectangle(Brushes.SteelBlue, null, new Rect(0, 0, 88, 88)); draw.DrawEllipse(Brushes.Gold, null, new Point(44, 44), 24, 24); }
+        var cover = new RenderTargetBitmap(88, 88, 96, 96, PixelFormats.Pbgra32);
+        cover.Render(art);
+        cover.Freeze();
+        ShowSpotify(new SpotifyState { Running = true, Connected = true, Playing = true, CanSkip = true, CanGoBack = true, CanShuffle = true, CanRepeat = true, Shuffle = true, Repeat = 2,
+            HasVolume = true, Volume = .35, Title = "A long track name that does not fit here", Artist = "Test Artist", Art = cover });
+        UpdateLayout();
+        Require(find("Pause").IsEnabled && find("Shuffle is on") != null && find("Repeating this track") != null && FindPenControl<Slider>(spotifyCard, "Spotify volume").Value == 35, "The panel does not show what Spotify does.");
+        Require(Math.Abs(spotifyRow.ActualHeight - height) < .5, "The panel changes its height with the music.");
+        foreach (bool dark in new[] { false, true })
+        {
+            string theme = dark ? " dark.png" : " light.png";
+            UseAppearance(dark ? "Dark" : "Light");
+            RunFor(120);
+            SavePng(Render((FrameworkElement)Content, 1), Path.Combine(folder, "Spotify" + theme));
+            ToggleSidebar();
+            RunFor(350);
+            Require(spotifyFooter.IsVisible, "The panel cannot be reached without the sidebar.");
+            ShowSpotifyPopover();
+            Require(popover != null && FindPenControl<Button>(popover.Child, "Pause") != null, "The Spotify panel did not open from the bottom.");
+            SavePopover(this, Path.Combine(folder, "Spotify popover" + theme));
+            ClosePopover();
+            ToggleSidebar();
+            RunFor(350);
+        }
+        foreach (var place in new UIElement[] { spotifyRow, spotifyCard, find("Pause"), FindPenControl<Slider>(spotifyCard, "Spotify volume") })
+        {
+            RightClick(place);
+            Require(popover == null, "Right-clicking the Spotify player opens the sidebar's menu.");
+        }
+        Require(spotifyRow.InputHitTest(new Point(3, 3)) != null, "Right-clicks beside the player's buttons reach the sidebar.");
+        RightClick(pagesCaption);
+        Require(popover != null, "The sidebar lost its right-click menu.");
+        ClosePopover();
+        ShowSpotifyQueue();
+        Require(popover != null && FindPenControl<Button>(popover.Child, "Connect Spotify…") != null, "The queue does not explain how to connect.");
+        ClosePopover();
+        var queue = new List<SpotifySong>();
+        for (int i = 1; i <= 9; i++) queue.Add(new SpotifySong { Uri = "q" + i, Title = "Waiting song " + i, Artist = "Test Artist", Cover = i % 3 == 0 ? null : "cover" });
+        string searched = null, added = null, problem = null;
+        int adds = 0, plays = 0, playedPlace = -2;
+        string played = null;
+        Action<string> started = null;
+        var source = new SongSource
+        {
+            Queue = done => done(new SpotifySongs { Songs = new List<SpotifySong>(queue) }),
+            Search = delegate(string words, Action<SpotifySongs> done)
+            {
+                searched = words;
+                var songs = new SpotifySongs();
+                for (int i = 1; i <= 6 && words != "nothing"; i++) songs.Songs.Add(new SpotifySong { Uri = "s" + i, Title = "Found " + words + " " + i + (i == 2 ? " with a very long name that cannot fit in one line" : ""), Artist = "Another Artist", Cover = "cover" });
+                done(songs);
+            },
+            Add = delegate(string uri, Action<string> done) { added = uri; adds++; done(problem); },
+            Play = delegate(string uri, int place, Action<string> done) { played = uri; playedPlace = place; plays++; started = done; },
+            Cover = delegate(string address, Action<BitmapSource> done) { if (address != null) done(cover); }
+        };
+        foreach (bool dark in new[] { false, true })
+        {
+            string theme = dark ? " dark.png" : " light.png";
+            UseAppearance(dark ? "Dark" : "Light");
+            RunFor(100);
+            ShowSpotifyQueue(spotifyCard.QueueButton, source);
+            // Other test windows that take the focus must not close it.
+            popover.StaysOpen = true;
+            RunFor(120);
+            Require(FindPenControl<Button>(popover.Child, "Play Waiting song 1, Test Artist") != null, "The queue is not shown.");
+            SavePopover(this, Path.Combine(folder, "Spotify queue" + theme));
+            // The picture closes the panel.
+            ShowSpotifyQueue(spotifyCard.QueueButton, source);
+            popover.StaysOpen = true;
+            RunFor(60);
+            plays = 0;
+            Click(FindPenControl<Button>(popover.Child, "Play Waiting song 3, Test Artist"));
+            Click(FindPenControl<Button>(popover.Child, "Play Waiting song 4, Test Artist"));
+            Require(plays == 1 && played == "q3" && playedPlace == 2, "Pressing a queued song does not play it once.");
+            started(null);
+            RunFor(60);
+            Require(FindPenControl<Button>(popover.Child, "Add Waiting song 1, Test Artist") == null, "Songs that wait already offer to be added.");
+            var box = FindPenControl<TextBox>(popover.Child, "Search Spotify");
+            Require(box != null, "The search box is missing.");
+            double tall = ((FrameworkElement)popover.Child).ActualHeight;
+            searched = null;
+            box.Text = "b";
+            box.Text = "bl";
+            box.Text = "blue";
+            Require(searched == null, "Every letter is searched at once.");
+            RunFor(500);
+            Require(searched == "blue", "The search did not start by itself.");
+            Require(popover != null, "The queue panel closed while searching.");
+            var row = FindPenControl<Button>(popover.Child, "Add Found blue 1, Another Artist");
+            Require(row != null, "The found song is not in the list.");
+            adds = 0;
+            problem = "Play something in Spotify first.";
+            Click(row);
+            RunFor(60);
+            problem = null;
+            Click(row);
+            RunFor(60);
+            Click(row);
+            RunFor(60);
+            Require(added == "s1" && adds == 2 && plays == 1, "A song is not added exactly once, cannot be tried again after a problem, or plays when it is added.");
+            Click(FindPenControl<Button>(popover.Child, "Play Found blue 2 with a very long name that cannot fit in one line, Another Artist"));
+            started(null);
+            RunFor(60);
+            Require(plays == 2 && played == "s2" && playedPlace == -1 && adds == 2, "Pressing a found song does not play it.");
+            Require(Math.Abs(((FrameworkElement)popover.Child).ActualHeight - tall) < .5, "The queue panel changes its height.");
+            box.Text = "nothing";
+            RunFor(500);
+            Require(FindPenControl<Button>(popover.Child, "Add Found blue 1, Another Artist") == null, "Old results stayed.");
+            box.Text = "";
+            RunFor(60);
+            Require(FindPenControl<Button>(popover.Child, "Play Waiting song 1, Test Artist") != null, "The queue did not come back after the search.");
+            box.Text = "blue";
+            RunFor(500);
+            Click(FindPenControl<Button>(popover.Child, "Add Found blue 1, Another Artist"));
+            RunFor(60);
+            SavePopover(this, Path.Combine(folder, "Spotify search" + theme));
+            ClosePopover();
+        }
+        report.Add("The Spotify queue panel shows what is next, searches after a short pause, plays a pressed song once, and adds a song once with its plus.");
+        foreach (bool dark in new[] { false, true })
+        {
+            UseAppearance(dark ? "Dark" : "Light");
+            verificationPreviewFolder = Path.Combine(folder, dark ? "spotify settings dark" : "spotify settings light");
+            Directory.CreateDirectory(verificationPreviewFolder);
+            ShowSettings("Spotify");
+            ShowSettings("General");
+            verificationPreviewFolder = null;
+        }
+        Require(spotifyAccount == null && !File.Exists(Path.Combine(ChatHome, "spotify.json")), "Looking at the Spotify page started a connection.");
+        Require(SpotifyAccount.IsClientId("0123456789abcdef0123456789ABCDEF") && !SpotifyAccount.IsClientId("0123") && !SpotifyAccount.IsClientId(new string('z', 32)), "Client IDs are not checked.");
+        SetSpotifyControls(false);
+        Require(spotify == null && !spotifyRow.IsVisible && !spotifyFooter.IsVisible, "The Spotify controls did not turn off.");
+        report.Add("The Spotify panel is off at first, shows the track, shuffle, repeat and volume, keeps its height, and opens from the bottom without the sidebar.");
+    }
+
+    // The page numbers printed in a PDF. Its text is compressed.
+    private static string[] PdfNumbers(string file)
+    {
+        byte[] bytes = File.ReadAllBytes(file);
+        string text = System.Text.Encoding.GetEncoding(28591).GetString(bytes);
+        var found = new List<string>();
+        foreach (System.Text.RegularExpressions.Match part in System.Text.RegularExpressions.Regex.Matches(text, "/FlateDecode /Length ([0-9]+) >>\nstream\n"))
+        {
+            // Two bytes of header come before the packed data.
+            using (var packed = new MemoryStream(bytes, part.Index + part.Length + 2, int.Parse(part.Groups[1].Value) - 2))
+            using (var plain = new StreamReader(new System.IO.Compression.DeflateStream(packed, System.IO.Compression.CompressionMode.Decompress)))
+                foreach (System.Text.RegularExpressions.Match number in System.Text.RegularExpressions.Regex.Matches(plain.ReadToEnd(), @"\(([0-9]+)\) Tj"))
+                    found.Add(number.Groups[1].Value);
+        }
+        return found.ToArray();
     }
 
     private FrameworkElement FullRingForCheck()

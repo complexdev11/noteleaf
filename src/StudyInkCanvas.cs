@@ -149,6 +149,7 @@ internal sealed class StudyInkCanvas : InkCanvas
         bool isInk = ActiveEditingMode == InkCanvasEditingMode.Ink;
         var pen = DefaultDrawingAttributes;
         filter.Response = new InkResponse(settings, isInk && !pen.IsHighlighter, smoothPen, !pen.IgnorePressure, pen.Width);
+        filter.SmoothMouse = isInk;
     }
 
     internal bool ObservePackets { set { filter.Observe = value; } }
@@ -159,7 +160,7 @@ internal sealed class StudyInkCanvas : InkCanvas
     {
         if (e.StylusDevice == null && e.ChangedButton == MouseButton.Left)
         {
-            contactProfile = penOnly ? null : filter.Response;
+            contactProfile = null;
             contactHasPressure = false;
             if (penOnly && EditingMode == InkCanvasEditingMode.Ink) e.Handled = true;
         }
@@ -181,6 +182,12 @@ internal sealed class StudyInkCanvas : InkCanvas
         LastCollectedSampleCount = e.Stroke.StylusPoints.Count;
         var profile = contactProfile;
         contactProfile = null;
+        var mouse = filter.TakeMouse();
+        if (profile == null && mouse != null)
+        {
+            mouse.Finish(e.Stroke);
+            LastCollectedSampleCount = e.Stroke.StylusPoints.Count;
+        }
         if (profile != null) StrokeFinisher.Refine(e.Stroke, profile, contactHasPressure);
         base.OnStrokeCollected(e);
     }
@@ -212,7 +219,9 @@ internal sealed class StudyInkCanvas : InkCanvas
     {
         public volatile InkResponse Response;
         public volatile HashSet<int> PressurelessDevices = new HashSet<int>();
-        public volatile bool Observe;
+        public volatile bool Observe, SmoothMouse;
+        private MouseInk mouse, finished;
+        internal MouseInk TakeMouse() { var last = finished ?? mouse; finished = mouse = null; return last; }
         public volatile PacketReading Reading;
         private readonly Dictionary<int, PacketFilter> active = new Dictionary<int, PacketFilter>();
         private int sampleCount, sampleStart, sampleRate;
@@ -222,10 +231,17 @@ internal sealed class StudyInkCanvas : InkCanvas
         {
             var profile = Response;
             bool observe = Observe;
+            // Only the mouse has no tablet. It arrives on the interface thread.
+            if (input.TabletDeviceId == 0 && Element.Dispatcher.CheckAccess())
+            {
+                finished = null;
+                mouse = SmoothMouse ? new MouseInk(PixelSize(), profile == null ? 0 : profile.Smoothing) : null;
+                if (mouse != null) mouse.Begin((Point)input.GetStylusPoints()[0], Element, input.Timestamp);
+            }
             active.Remove(input.StylusDeviceId);
             if (!observe && (profile == null || !profile.Enabled)) return;
             if (observe) { sampleCount = 0; sampleRate = 0; sampleStart = Environment.TickCount; minimum = 1; maximum = 0; }
-            var current = new PacketFilter(profile, !PressurelessDevices.Contains(input.TabletDeviceId));
+            var current = new PacketFilter(input.TabletDeviceId == 0 && mouse != null ? null : profile, !PressurelessDevices.Contains(input.TabletDeviceId));
             active[input.StylusDeviceId] = current;
             Process(input, current, false);
         }
@@ -234,17 +250,40 @@ internal sealed class StudyInkCanvas : InkCanvas
         {
             PacketFilter current;
             if (active.TryGetValue(input.StylusDeviceId, out current)) Process(input, current, false);
+            if (input.TabletDeviceId == 0 && mouse != null) ShapeMouse(input, false);
         }
 
         protected override void OnStylusUp(RawStylusInput input)
         {
             PacketFilter current;
-            if (!active.TryGetValue(input.StylusDeviceId, out current)) return;
-            active.Remove(input.StylusDeviceId);
-            Process(input, current, true);
+            if (active.TryGetValue(input.StylusDeviceId, out current))
+            {
+                active.Remove(input.StylusDeviceId);
+                Process(input, current, true);
+            }
+            if (input.TabletDeviceId == 0 && mouse != null) { ShapeMouse(input, true); finished = mouse; mouse = null; }
         }
 
         protected override void OnRemoved() { active.Clear(); base.OnRemoved(); }
+
+        private double PixelSize()
+        {
+            if (PresentationSource.FromVisual(Element) == null) return 1;
+            return 100 / (Element.PointToScreen(new Point(100, 0)) - Element.PointToScreen(new Point())).Length;
+        }
+
+        private void ShapeMouse(RawStylusInput input, bool ending)
+        {
+            var points = input.GetStylusPoints();
+            var point = points[points.Count - 1];
+            var shaped = new List<Point>();
+            if (ending) mouse.End((Point)point, shaped);
+            else foreach (var at in mouse.Merged(Element, (Point)point, input.Timestamp)) mouse.Move(at, shaped);
+            if (shaped.Count == 0) shaped.Add(mouse.Tip);
+            var result = new StylusPointCollection(points.Description, shaped.Count);
+            foreach (var at in shaped) { point.X = at.X; point.Y = at.Y; result.Add(point); }
+            input.SetStylusPoints(result);
+        }
 
         private void Process(RawStylusInput input, PacketFilter state, bool ending)
         {

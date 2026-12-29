@@ -12,6 +12,7 @@ internal sealed partial class Noteleaf
 {
     private void VerifyHandwriting(string reportPath, List<string> report)
     {
+        VerifyMouseInk(report);
         var custom = new HandwritingSettings { PressureX = .34, PressureY = .62, InputMinimum = .12, InputMaximum = .88,
             OutputMinimum = .16, OutputMaximum = .86, Smoothing = .73, Stabilization = .42, Taper = .8 };
         var profile = new InkResponse(custom, true);
@@ -160,6 +161,45 @@ internal sealed partial class Noteleaf
             for (int i = offset; i < offset + count; i++) result[i] = filter.Apply(points[i], i == points.Length - 1);
         }
         return result;
+    }
+
+    // Whole-pixel mouse positions with wide gaps, as Windows sends them while the app is busy
+    private static void VerifyMouseInk(List<string> report)
+    {
+        Func<IEnumerable<Point>, double, Point[]> write = (path, unit) =>
+        {
+            var plain = path.Select(at => new StylusPoint(Math.Round(at.X / unit) * unit, Math.Round(at.Y / unit) * unit)).ToArray();
+            var stroke = new System.Windows.Ink.Stroke(new StylusPointCollection(plain));
+            var ink = new MouseInk(unit, .25);
+            ink.Begin((Point)plain[0], new UIElement(), 0);
+            var live = new List<Point>();
+            foreach (var at in plain.Skip(1)) ink.Move((Point)at, live);
+            ink.End((Point)plain[plain.Length - 1], live);
+            ink.Finish(stroke);
+            var result = stroke.StylusPoints.Select(at => (Point)at).ToArray();
+            if (live.Count > 0 && !result.Skip(1).SequenceEqual(live)) throw new InvalidOperationException("A mouse stroke changed after it was drawn.");
+            if (result[0] != (Point)plain[0] || (result[result.Length - 1] - (Point)plain[plain.Length - 1]).Length > .01 * unit)
+                throw new InvalidOperationException("A mouse stroke lost its ends.");
+            return result;
+        };
+        Func<Point[], double> sharpest = line => Enumerable.Range(1, line.Length - 2)
+            .Where(i => (line[i] - line[i - 1]).Length > .01 && (line[i + 1] - line[i]).Length > .01)
+            .Max(i => Math.Abs(Vector.AngleBetween(line[i] - line[i - 1], line[i + 1] - line[i])));
+        foreach (double unit in new[] { 1, .25, 2 })
+        {
+            var center = new Point(200, 200);
+            var circle = Enumerable.Range(0, 25).Select(i => center + new Vector(Math.Cos(i * .3), Math.Sin(i * .3)) * 40 * unit).ToArray();
+            var smooth = write(circle, unit);
+            if (sharpest(smooth) > 12 || smooth.Skip(12).Any(at => Math.Abs((at - center).Length - 40 * unit) > 2.5 * unit))
+                throw new InvalidOperationException("A round mouse stroke still has corners or lost its shape.");
+            var tip = new Point(260, 100);
+            var corner = Enumerable.Range(0, 11).Select(i => new Point(200 + i * 6, 200 - i * 10)).Concat(Enumerable.Range(1, 10).Select(i => new Point(260 + i * 2, 100 + i * 10)));
+            if (write(corner.Select(at => tip + (at - tip) * unit), unit).Min(at => (at - tip).Length) > 4 * unit)
+                throw new InvalidOperationException("Mouse smoothing cut off a sharp corner.");
+        }
+        if (write(new[] { new Point(9, 9) }, 1).Length != 1) throw new InvalidOperationException("A mouse dot changed.");
+        CheckScribble("mouse scribble", write(Scrub(5, 80, 20, 30), 1), 1, Enumerable.Range(0, 60).Select(i => new Point(110 + i * 1.4, 300 + 9 * Math.Sin(i * .5))).ToArray());
+        report.Add("Mouse strokes drew smooth curves from sparse whole-pixel positions at three zoom levels, kept sharp corners, dots, ends and scribble-to-erase, and did not change after release.");
     }
 
     private static double Distance(StylusPoint a, StylusPoint b)

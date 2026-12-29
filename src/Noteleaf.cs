@@ -20,7 +20,7 @@ using Drawing = System.Drawing;
 
 [assembly: AssemblyTitle("Noteleaf")]
 [assembly: AssemblyProduct("Noteleaf")]
-[assembly: AssemblyVersion("5.2.3.0")]
+[assembly: AssemblyVersion("5.10.1.0")]
 
 public sealed class Notebook
 {
@@ -51,6 +51,9 @@ public sealed class Notebook
     public string LibrarySort { get; set; }
     public string Motion { get; set; }
     public bool NewPagesKeepPaper { get; set; }
+    public bool ChromeLink { get; set; }
+    public string ChatService { get; set; }
+    public bool SpotifyControls { get; set; }
     public Notebook()
     {
         Pages = new List<Note>();
@@ -85,6 +88,8 @@ public sealed class Section
     public string Id { get; set; }
     public string Title { get; set; }
     public string Color { get; set; }
+    public string ClearChat { get; set; }
+    public string CheckChat { get; set; }
     public int ActivePage { get; set; }
     public List<Note> Pages { get; set; }
     public Section() { Id = Guid.NewGuid().ToString("N"); Title = "General"; Pages = new List<Note>(); }
@@ -361,6 +366,9 @@ internal sealed partial class Noteleaf : Window
     [STAThread]
     public static void Main(string[] args)
     {
+        // Chrome starts this program with the extension's address to open the link.
+        if (args.Length > 0 && args[0] == "chrome-extension://" + ChatSetup.ExtensionId + "/") { ChatHelper.Run(ChatServer.DefaultName); return; }
+        if (args.Length == 2 && args[0] == "--chrome-link-test") { ChatHelper.Run(args[1]); return; }
         if (args.Length == 3 && (args[0] == "--verify-storage-write" || args[0] == "--verify-storage-reopen"))
         {
             RunStorageFixtureProcess(args);
@@ -425,6 +433,7 @@ internal sealed partial class Noteleaf : Window
                 window.Close();
             };
         }
+        if (!preview) { window.OpenChatLink(); window.ApplySpotify(); }
         app.Run(window);
     }
 
@@ -473,7 +482,8 @@ internal sealed partial class Noteleaf : Window
             if (!Save())
                 e.Cancel = !ShowNotice("Notebook could not save", "Closing now could discard the latest changes.", "Close anyway", "Keep writing");
         };
-        Closed += delegate { saveTimer.Stop(); };
+        Closed += delegate { saveTimer.Stop(); if (spotify != null) spotify.Dispose(); if (spotifyAccount != null) spotifyAccount.Dispose(); };
+        StateChanged += delegate { WatchSpotify(); };
         if (storageRecovery)
             SetStatus("Recovered the last readable notebook. The original file was kept.");
     }
@@ -537,6 +547,7 @@ internal sealed partial class Noteleaf : Window
         pageCaptureButton = DockButton(PageCaptureIcon, "Copy entire page", delegate { CopyCanvas(true); });
         AddToolbarItem("capture-visible", visibleCaptureButton);
         AddToolbarItem("capture-page", pageCaptureButton);
+        AddToolbarItem("chat-check", DockButton(ChatIcon, "Check solution with ChatGPT or Claude", delegate { ShowAsk(false); }));
         UpdateCaptureTooltips();
         focusButton = DockButton(FocusIcon, "Toggle focus view (F11)", ToggleFocusView);
         AddToolbarItem("focus", focusButton);
@@ -1173,6 +1184,7 @@ internal sealed partial class Noteleaf : Window
 
     private void UpdateTools()
     {
+        UpdateChatBar();
         var preset = ActivePreset;
         Button chosen = null;
         foreach (var entry in toolButtons)
@@ -1744,13 +1756,14 @@ internal sealed partial class Noteleaf : Window
         }
     }
 
-    private void InsertPicture(byte[] bytes, Point? position)
+    // Density is how many picture dots make one point, for pictures from a scaled screen.
+    private void InsertPicture(byte[] bytes, Point? position, double density = 1)
     {
         CancelZoom();
         var image = DecodeImage(bytes);
         double maxWidth = Math.Max(1, Math.Min(738, canvas.Width - 20));
         double maxHeight = paperOptions.Mode == SheetMode.Fixed ? Math.Max(1, canvas.Height - 20) : 850;
-        double scale = Math.Min(1.0, Math.Min(maxWidth / image.PixelWidth, maxHeight / image.PixelHeight));
+        double scale = Math.Min(1.0 / density, Math.Min(maxWidth / image.PixelWidth, maxHeight / image.PixelHeight));
         double width = image.PixelWidth * scale;
         double height = image.PixelHeight * scale;
         var visible = VisiblePageBounds();
@@ -1868,6 +1881,7 @@ internal sealed partial class Noteleaf : Window
     {
         var keys = Keyboard.Modifiers;
         if (JumpOpen) { e.Handled = HandleJumpKey(e.Key, keys); return; }
+        if (AskOpen) { e.Handled = HandleAskKey(e.Key, keys); return; }
         if (RingOpen && HandleRingKey(e.Key)) { e.Handled = true; return; }
         if (keys == ModifierKeys.Control && e.Key == Key.K) ShowQuickJump();
         else if (keys == ModifierKeys.Control && (e.Key == Key.N || e.Key == Key.T)) AddNote();

@@ -1,0 +1,39 @@
+{
+  "manifest_version": 3,
+  "name": "Noteleaf",
+  "version": "1.10",
+  "description": "Links ChatGPT or Claude to the Noteleaf app on this PC, and sends screenshots to your open page.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAxT6EhOb3s641y11AZVI1NxQFht5oRvJMBtSKVJxvupPhTSp8XBjFow7DYbY4heHGPS6hz56l2eL339FHMHZAD5X4CK3InEjxm1ETytNKmpn1gewnfc7HWkanBB/69JRUCEUUARNvuaSULHQsRtx2t98UDrgc+QLO8866ojRN1TFoNuMAgsAj0ifcfcjCJjFjCDumJuncNrcecBqVWI1Y3VcnZfL+nkbsJQJAEmdTSLDgybN7ihjglJyJ3vlN0DQsJek7u4jMMGRZuM/qN/yJdR3S5MjlS0/SIzo+/J+bQHSH697Qu87XYQGNnxmaKjT9AHeOkjLDZ5XugDqWKCD5swIDAQAB",
+  "minimum_chrome_version": "116",
+  "icons": {
+    "128": "icon.png"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": "icon.png",
+    "default_title": "Noteleaf"
+  },
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "commands": {
+    "screenshot": {
+      "suggested_key": {
+        "default": "Alt+Shift+S"
+      },
+      "description": "Take a screenshot for Noteleaf"
+    }
+  },
+  "permissions": [
+    "activeTab",
+    "alarms",
+    "nativeMessaging",
+    "scripting",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://chatgpt.com/*",
+    "https://claude.ai/*",
+    "https://*.oaiusercontent.com/*"
+  ]
+}

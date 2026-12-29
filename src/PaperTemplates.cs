@@ -239,7 +239,7 @@ internal static class PaperRenderer
         drawing.Pop();
     }
 
-    internal static void DrawGuides(DrawingContext drawing, Rect region, SheetLayout layout, PagePrintSettings settings, Color paper, double zoom)
+    internal static void DrawGuides(DrawingContext drawing, Rect region, SheetLayout layout, PagePrintSettings settings, Color paper, double zoom, double gap = 0)
     {
         drawing.PushClip(new RectangleGeometry(region));
         var accent = new SolidColorBrush(AppearanceMath.Legible(Color.FromRgb(65, 123, 190), paper, 3.2));
@@ -252,6 +252,7 @@ internal static class PaperRenderer
         foreach (int index in layout.InRegion(region))
         {
             var sheet = layout.Sheet(index);
+            double labelTop = sheet.Top + labelInset + (sheet.Top > 0 ? gap / 2 : 0);
             if (settings.Guides && sheet.Bottom < layout.Bottom - .00001)
             {
                 bool manual = settings.Breaks != null && settings.Breaks.Any(cut => Math.Abs(cut - sheet.Bottom) < .01);
@@ -259,11 +260,11 @@ internal static class PaperRenderer
             }
             if (settings.Guides && index % layout.Columns < layout.Columns - 1)
                 drawing.DrawLine(pen, new Point(sheet.Right, sheet.Top), new Point(sheet.Right, sheet.Bottom));
-            if (settings.PageNumbers && sheet.Top + labelInset >= region.Top - 20 / zoom && sheet.Top + labelInset < region.Bottom)
+            if (settings.PageNumbers && labelTop >= region.Top - 20 / zoom && labelTop < region.Bottom)
             {
                 var label = new FormattedText("Page " + (index + 1), CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
                     new Typeface("Segoe UI"), 13 / zoom, textBrush, 1);
-                var position = new Point(sheet.Right - label.Width - labelInset - labelPadding, sheet.Top + labelInset);
+                var position = new Point(sheet.Right - label.Width - labelInset - labelPadding, labelTop);
                 drawing.DrawRoundedRectangle(new SolidColorBrush(paper), null,
                     new Rect(position.X - labelPadding, position.Y - labelPadding / 2,
                         label.Width + labelPadding * 2, label.Height + labelPadding), labelPadding, labelPadding);

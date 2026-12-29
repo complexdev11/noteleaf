@@ -28,7 +28,7 @@ Use the wheel to scroll vertically or **Shift+wheel** to scroll horizontally. Ho
 
 Click the paper name at the bottom right for ten template previews, paper colors, spacing, line strength, and thickness. Changes show on the page at once and count as one undo step. **Page size, margins and layout…** opens the full page setup. There, **Style** sets the paper and grid colors, grid spacing and opacity, and line thickness. **Layout** sets the paper size, orientation, writing margins, and canvas mode. **PDF** sets print margins, boundary thickness and dash style, page numbers, and manual breaks. Use the live preview to move between sheets. **Apply paper settings** saves the changes for the open document. **Cancel** discards them.
 
-**Fixed page** uses one printable sheet. **Continuous pages** stacks sheets and the footer **+** adds another. Click **∞** to add sheets automatically as you scroll down, with PDF boundaries visible between sheets. Click **∞** again to return to continuous pages. On a two-dimensional canvas, **∞** first switches it to vertical pages and keeps existing ink and images. Two-dimensional scrolling is available from **Paper → Layout**. The status bar stays visible when the window is maximized. Press **Ctrl+Z** or **Ctrl+Y** to undo or redo a page edit. **Ctrl+S** saves the live notebook, **Ctrl+Shift+S** saves a copy, and **Ctrl+Alt+S** opens Snipping Tool.
+**Fixed page** uses one printable sheet. **Continuous pages** stacks sheets and the **+** under the paper's bottom right corner, or the one in the footer, adds another. On a fixed page, the **+** at the corner adds a new page to the section. Click **∞** to add sheets automatically as you scroll down, with a small gap between sheets. Click **∞** again to return to continuous pages. On a two-dimensional canvas, **∞** first switches it to vertical pages and keeps existing ink and images. Two-dimensional scrolling is available from **Paper → Layout**. The status bar stays visible when the window is maximized. Press **Ctrl+Z** or **Ctrl+Y** to undo or redo a page edit. **Ctrl+S** saves the live notebook, **Ctrl+Shift+S** saves a copy, and **Ctrl+Alt+S** opens Snipping Tool.
 
 ## Quick jump, tags and the color ring
 
@@ -42,15 +42,48 @@ The color ring puts your pinned pens, six colors, the eraser and Select around t
 
 **Settings → Tablet and pen → Pen side button** changes what the button does: color ring, eraser, undo, select, or nothing. With the eraser, hold the button to erase and let go to return to the pen, or click it to switch. If the button does nothing, set it to right-click in the settings app that came with the tablet.
 
+## ChatGPT and Claude
+
+This is optional and off at first. It needs Chrome and your own ChatGPT or Claude account.
+
+Set it up once in **Settings → ChatGPT and Claude**:
+
+1. Turn on **Chrome link**.
+2. Press **Copy address**, paste it into Chrome's address bar, and turn on **Developer mode**.
+3. Press **Copy folder**. In Chrome press **Load unpacked**, paste the folder and choose it.
+4. Sign in to ChatGPT or Claude in Chrome.
+
+After that the link starts by itself with Chrome. There is nothing to turn on in a tab. To stop it, turn off **Chrome link** in Noteleaf.
+
+**Clear handwriting** appears when one image is selected. Write a prompt, or leave it empty to send only the image, and press **Enter**. The cleaned image appears in place of the original. Press the check to replace it or the X to keep the original. **Ctrl+Z** also brings the original back. The ChatGPT tab can stay covered while it works. Noteleaf tells you in the rare case that you need to look at it. This always uses ChatGPT, because Claude cannot return images.
+
+**Check solution** is in the toolbar. Choose **Current view** or **This page**. A prompt is optional. ChatGPT gets it at once. In Claude the message is filled in and you press Send.
+
+**Screenshots from Chrome:** on any page, press **Alt+Shift+S**, or click the Noteleaf icon and **Take a screenshot**. The page freezes. Drag a box, and that part is added to the page open in Noteleaf. **Enter** takes the whole view and **Esc** cancels. No chat is needed for this. Change the shortcut at `chrome://extensions/shortcuts`.
+
+Press the chat button on a section's row to give it its own chats: one for clearing handwriting and one with your course materials. A chat that is already open in Chrome is used again. Otherwise it opens in a new tab. To change one, copy the chat's address in Chrome and press **Paste link** or **Change**. A section without its own chat uses the ChatGPT or Claude chat you had open last, or a new chat when none is open. If a project is linked, a chat of that project that is already open is used.
+
+Only the image and prompt you send leave your PC, through your own account. ChatGPT's terms do not allow automatic use of its answers, so Clear handwriting is at your own risk. The extension reads ChatGPT's page, so a change to that site can stop it working.
+
 ## Document export
 
-Press **Ctrl+S** to save as PDF. Choose **This page** or **Whole section**, then where to keep the file. A section becomes one PDF with its pages in sidebar order. Each page keeps its own paper, size and margins. Empty sheets at the end of an endless page are left out.
+Press **Ctrl+S** to save as PDF. Choose **This page** or **Whole section**, then where to keep the file. A section becomes one PDF with its pages in sidebar order. Each page keeps its own paper, size and margins. Empty sheets and empty pages are left out of the PDF, and the sheet numbers stay in order. They stay in your notebook. **More export options** also leaves empty sheets out of a PDF, unless every sheet you chose is empty. Then you get blank paper.
 
 Open **Export** to preview PDF, PNG, JPEG, SVG, and editable notebook output. For paginated exports, choose the sheet range, paper size, orientation, print margins, and page numbers. Saving applies any changed paper settings to the current page so its boundaries match the export. The paper picker supports manual page breaks and visible PDF guides. The preview flags objects that cross sheet edges.
 
 PDF and SVG preserve vector ink and embed screenshots at their stored pixel resolution. PNG and JPEG support 36–600 DPI. PDF, PNG, and SVG support transparent backgrounds. Toggle the grid independently. PNG, JPEG, and SVG can export the visible canvas, all page content, or paginated sheets. A multi-sheet image export writes a ZIP with individually numbered files. Boundary guides stay out of exports.
 
 Choose **Editable Noteleaf notebook** or press **Ctrl+Shift+S** to export an editable `.noteleaf` copy of the entire notebook. **Import notebook** adds its sections and pages alongside your current notes.
+
+## Spotify controls
+
+Turn on **Settings → Spotify → Spotify controls** to get a small player at the bottom of the sidebar: track and cover, previous, play or pause, next, shuffle, repeat, mute and volume. With the sidebar hidden, the note button in the status bar opens it. Quick jump also has play, next and previous. It is off at first.
+
+It works with the Spotify app on the same PC, through Windows, without an account or a network connection in Noteleaf. The volume is Spotify's own level in the Windows volume mixer, so the slider inside Spotify stays where it is, and the loudest it gets is what that slider allows. Spotify in a browser or on another device is not controlled.
+
+To link the volume with the slider inside Spotify, follow the four steps in **Settings → Spotify** once. This uses Spotify's official Web API and needs Spotify Premium and the internet. You create a free app on Spotify's developer page, paste its Client ID and allow it in your browser. Noteleaf then asks Spotify for the volume about every five seconds while the player is visible, and changes only the Spotify app on this PC. The permission is stored in `spotify.json` in the notebook folder, encrypted for your Windows user, and ends after six months. When Spotify cannot be reached, the level in Windows is used until it can.
+
+With the connection, the list button beside the volume shows the next songs in the queue. Click a song to play it now. In the queue this skips the songs before it. Type to search Spotify: click a found song to play it now, or its plus to add it to the queue (Enter adds the first one). Your playlist goes on afterwards. Quick jump opens it too ("Spotify: search and queue"). Spotify does not let other apps remove or reorder songs in the queue.
 
 ## Autosave and recovery
 

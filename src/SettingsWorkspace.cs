@@ -42,6 +42,8 @@ internal sealed partial class Noteleaf
             new SettingsPage { Name = "Canvas and paper", Icon = PageIcon, Build = CanvasSettings },
             new SettingsPage { Name = "Shortcuts", Icon = KeyboardIcon, Build = ShortcutSettings },
             new SettingsPage { Name = "Screenshots and export", Icon = CameraIcon, Build = CaptureSettingsPage },
+            new SettingsPage { Name = "ChatGPT and Claude", Icon = ChatIcon, Build = ChatSettings },
+            new SettingsPage { Name = "Spotify", Icon = NoteIcon, Build = SpotifySettings },
             new SettingsPage { Name = "Storage and backups", Icon = DiskIcon, Build = StorageSettings },
             new SettingsPage { Name = "Accessibility", Icon = PersonIcon, Build = AccessibilitySettings },
             new SettingsPage { Name = "Advanced", Icon = InfoIcon, Build = AdvancedSettings }
@@ -90,7 +92,7 @@ internal sealed partial class Noteleaf
             e.Handled = true;
             window.Close();
         };
-        window.Closed += delegate { settingsWindow = null; openSettingsPage = null; recordingShortcut = false; };
+        window.Closed += delegate { settingsWindow = null; openSettingsPage = null; chatChanged = null; spotifyPageChanged = null; recordingShortcut = false; };
         openSettingsPage(category);
         if (verificationPreviewFolder == null) window.Show();
         else window.ShowDialog();
@@ -140,6 +142,7 @@ internal sealed partial class Noteleaf
             if (focusView) ToggleFocusView();
             if (book.SidebarHidden == on) ToggleSidebar();
         });
+        SettingButton(workspaceGroup, "Spotify controls", "Tracks and volume of the Spotify app, at the bottom of the sidebar.", "Open settings…", delegate { openSettingsPage("Spotify"); });
         var library = SettingGroup(page, "Library");
         SettingRow(library, "Page view", null, new Segmented("Library page view", new[] { "Grid", "List" }, book.LibraryAsList ? 1 : 0, delegate(int index)
         {

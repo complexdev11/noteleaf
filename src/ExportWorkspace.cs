@@ -85,6 +85,7 @@ internal sealed partial class Noteleaf
         private readonly List<Func<bool>> marginFields = new List<Func<bool>>();
         private readonly DispatcherTimer refreshTimer;
         private SheetLayout sheets;
+        private int[] pdfSheets;
         private ExportPage artwork;
         private ExportSurface surface;
         private Size planned;
@@ -206,6 +207,7 @@ internal sealed partial class Noteleaf
 
         internal bool Ready { get { return save.IsEnabled; } }
         internal SheetLayout PreviewLayout { get { return sheets; } }
+        internal int[] PdfSheets { get { return pdfSheets; } }
         internal Size PlannedSize { get { return planned; } }
         internal PagePrintSettings PreviewPrinting { get { return printing.Copy(); } }
 
@@ -257,8 +259,13 @@ internal sealed partial class Noteleaf
                 if (Kind == DocumentExportKind.Jpeg && background.SelectedIndex == 2) issue = "JPEG needs an opaque background. Choose White or Document paper.";
 
                 var region = area.SelectedIndex == 1 && !visible.IsEmpty ? visible : content;
-                surface = new ExportSurface(sheets, region, Paginated ? pageIndex : -1);
                 if (artwork == null || artwork.Paper.Color != tone) artwork = owner.PrepareExport(tone);
+                // A PDF leaves empty sheets out. When all of the chosen ones are empty, they are saved as blank paper.
+                pdfSheets = Kind != DocumentExportKind.Pdf ? new int[0] :
+                    PdfExport.UsedSheets(sheets, artwork).Where(index => index >= firstIndex && index <= lastIndex).ToArray();
+                if (pdfSheets.Length == 0) pdfSheets = Enumerable.Range(firstIndex, lastIndex - firstIndex + 1).ToArray();
+                surface = new ExportSurface(sheets, region, Paginated ? pageIndex : -1,
+                    Kind == DocumentExportKind.Pdf ? firstIndex + 1 + Math.Max(0, Array.IndexOf(pdfSheets, pageIndex)) : 0);
                 double previewDpi = Math.Min(100, 1250 * 96 / Math.Max(surface.Size.Width, surface.Size.Height));
                 preview.Source = ExportSurfaces.Render(artwork, surface, previewDpi, notebook || grid.IsChecked == true,
                     !notebook && Transparent, notebook ? owner.printSettings.PageNumbers : printing.PageNumbers);
@@ -266,6 +273,8 @@ internal sealed partial class Noteleaf
                 details.Text = notebook ? "Editable copy of all notebook pages, sections, images, and ink." :
                     Paginated ? printing.Size + " · " + (printing.Landscape ? "Landscape" : "Portrait") + " · Sheets " +
                     (firstIndex + 1) + "–" + (lastIndex + 1) : "Single artwork area";
+                int empty = lastIndex - firstIndex + 1 - pdfSheets.Length;
+                if (Kind == DocumentExportKind.Pdf && empty > 0) details.Text += " · " + (empty == 1 ? "1 empty sheet" : empty + " empty sheets") + " left out";
                 if (Raster && dpiValid)
                 {
                     Size pixels = ExportSurfaces.PixelSize(surface.Size, dpi);
@@ -324,12 +333,14 @@ internal sealed partial class Noteleaf
                     var target = surface;
                     var layout = sheets;
                     int from = firstIndex, to = lastIndex;
+                    var chosen = pdfSheets;
                     bool ruled = grid.IsChecked == true, transparent = Transparent, numbered = printing.PageNumbers;
                     double outputDpi = dpi;
                     validation.Text = "Saving export…";
                     await ExportSurfaces.OnExportThread(() => NotebookFiles.Write(destination, null, stream =>
                     {
-                        if (kind == DocumentExportKind.Pdf) PdfExport.Write(stream, page, layout, from, to, ruled, numbered, transparent);
+                        if (kind == DocumentExportKind.Pdf) PdfExport.Write(stream, new[] { new PdfPart { Page = page, Layout = layout, Sheets = chosen,
+                            Numbers = Enumerable.Range(from + 1, chosen.Length).ToArray(), Grid = ruled, PageNumbers = numbered, Transparent = transparent } });
                         else if (bundle) ExportSurfaces.WriteImageBundle(stream, title, extension, kind, page, layout,
                             from, to, outputDpi, ruled, transparent, numbered);
                         else ExportSurfaces.WriteArtwork(stream, kind, page, target, outputDpi, ruled, transparent, numbered);

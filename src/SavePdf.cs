@@ -70,6 +70,12 @@ internal sealed partial class Noteleaf
     private async void AskAndSavePdf(string title, Note[] pages)
     {
         if (savingPdf) { SetStatus("Another PDF is still being saved."); return; }
+        if (!pages.Any(page => HasMarks(page.Content)))
+        {
+            SetStatus("There is nothing to save as PDF yet.");
+            ShowClipboardNotice("Nothing to save as PDF", pages.Length == 1 ? "This page is empty." : "Every page in this section is empty.");
+            return;
+        }
         string name = SafeFileName(title);
         var dialog = new Microsoft.Win32.SaveFileDialog { Title = "Save as PDF", Filter = "PDF document|*.pdf", DefaultExt = ".pdf",
             AddExtension = true, OverwritePrompt = true, FileName = name.Length == 0 ? "Noteleaf page" : name };
@@ -94,7 +100,8 @@ internal sealed partial class Noteleaf
     private Task SavePdf(string destination, IEnumerable<Note> pages)
     {
         EnsureExportDestination(destination);
-        var contents = pages.Select(page => new KeyValuePair<string, NoteContent>(DisplayTitle(page), page.Content)).ToArray();
+        var contents = pages.Where(page => HasMarks(page.Content)).Select(page => new KeyValuePair<string, NoteContent>(DisplayTitle(page), page.Content)).ToArray();
+        if (contents.Length == 0) throw new InvalidDataException("The pages are empty.");
         return ExportSurfaces.OnExportThread(delegate
         {
             try { NotebookFiles.Write(destination, null, stream => PdfExport.Write(stream, contents.Select(page => PreparePdfPart(page.Key, page.Value)))); }
@@ -112,17 +119,15 @@ internal sealed partial class Noteleaf
             if (content.StoredInk != null) items = items.Concat(content.StoredInk.Restore().Select(stroke => new PageItem(stroke)));
             var artwork = BuildExport(paper, items.OrderBy(item => item.Layer));
             var layout = MakeSheets(paper, print, new Size(content.Width, content.Height));
-            return new PdfPart { Page = artwork, Layout = layout, Sheets = SheetsToSave(paper.Mode, layout, artwork), PageNumbers = print.PageNumbers };
+            // Empty sheets are left out, and the others are numbered without gaps.
+            var used = PdfExport.UsedSheets(layout, artwork);
+            return new PdfPart { Page = artwork, Layout = layout, Sheets = used, Numbers = Enumerable.Range(1, used.Length).ToArray(), PageNumbers = print.PageNumbers };
         }
         catch (Exception error) { throw new InvalidDataException("“" + title + "” could not be read. " + error.Message, error); }
     }
 
-    // Endless pages grow past the writing on screen. Their empty sheets are left out.
-    private static int[] SheetsToSave(SheetMode mode, SheetLayout layout, ExportPage artwork)
+    private static bool HasMarks(NoteContent content)
     {
-        if (mode != SheetMode.InfiniteVertical && mode != SheetMode.InfiniteCanvas) return Enumerable.Range(0, layout.Count).ToArray();
-        var used = new SortedSet<int>(artwork.Bounds.SelectMany(layout.InRegion));
-        if (used.Count == 0) return new[] { 0 };
-        return mode == SheetMode.InfiniteCanvas ? used.ToArray() : Enumerable.Range(0, used.Max + 1).ToArray();
+        return content.Pictures.Any() || content.TextObjects.Any() || content.StoredInk != null && content.StoredInk.Count > 0;
     }
 }

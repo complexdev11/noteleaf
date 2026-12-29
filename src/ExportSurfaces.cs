@@ -23,14 +23,14 @@ internal sealed class ExportSurface
     internal readonly int PageNumber;
     internal readonly double NumberBaseline;
 
-    internal ExportSurface(SheetLayout layout, Rect region, int sheet = -1)
+    internal ExportSurface(SheetLayout layout, Rect region, int sheet = -1, int number = 0)
     {
         Layout = layout;
         Region = sheet >= 0 ? layout.Sheet(sheet) : region;
         Scale = sheet >= 0 ? layout.PrintScale : 1;
         Size = sheet >= 0 ? layout.Size : region.Size;
         Origin = sheet >= 0 ? new Point(layout.Margins.Left, layout.Margins.Top) : new Point();
-        PageNumber = sheet + 1;
+        PageNumber = number > 0 ? number : sheet + 1;
         NumberBaseline = sheet >= 0 ? Size.Height - layout.Margins.Bottom * .32 : 0;
     }
 

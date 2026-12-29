@@ -335,6 +335,7 @@ internal sealed partial class Noteleaf
     {
         private readonly Noteleaf owner;
         private Rect covered = Rect.Empty;
+        private double drawnZoom = 1;
 
         internal CanvasPaper(Noteleaf owner) { this.owner = owner; IsHitTestVisible = false; }
 
@@ -342,7 +343,10 @@ internal sealed partial class Noteleaf
 
         internal void ShowRegion(Rect region)
         {
-            if (!region.IsEmpty && !covered.Contains(region)) InvalidateVisual();
+            if (region.IsEmpty) return;
+            double change = owner.pageScale.ScaleX / drawnZoom;
+            // The page edges stay one pixel wide at any zoom.
+            if (!covered.Contains(region) || owner.PagesHaveGaps && (change > 1.6 || change < .6)) InvalidateVisual();
         }
 
         protected override void OnRender(DrawingContext context)
@@ -352,7 +356,21 @@ internal sealed partial class Noteleaf
             if (covered.IsEmpty) return;
             covered.Inflate(Math.Min(640, covered.Width / 3), Math.Min(640, covered.Height / 3));
             covered.Intersect(new Rect(RenderSize));
-            PaperRenderer.Draw(context, owner.paperOptions, covered, owner.CanvasSheets(), true);
+            var sheets = owner.CanvasSheets();
+            PaperRenderer.Draw(context, owner.paperOptions, covered, sheets, true);
+            drawnZoom = owner.pageScale.ScaleX;
+            if (!owner.PagesHaveGaps) return;
+            // The gap is only drawn, under the ink. Positions, copies and exports know nothing about it.
+            var edge = new Pen(PaperEdge, 1 / drawnZoom);
+            foreach (int index in sheets.InRegion(covered))
+            {
+                var sheet = sheets.Sheet(index);
+                bool last = index == sheets.Count - 1;
+                double top = index == 0 ? 0 : sheet.Top + PageGap / 2, bottom = last ? RenderSize.Height : sheet.Bottom - PageGap / 2;
+                if (!last) context.DrawRectangle(Workspace, null, new Rect(0, bottom, RenderSize.Width, PageGap));
+                double half = edge.Thickness / 2;
+                context.DrawRectangle(null, edge, new Rect(new Point(half, top + half), new Point(RenderSize.Width - half, Math.Max(top + half, bottom - half))));
+            }
         }
     }
 

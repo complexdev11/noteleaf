@@ -70,12 +70,25 @@ internal sealed partial class Noteleaf
         axisLayer = new AxisPreviewLayer(this);
         page.Children.Add(axisLayer);
         page.Children.Add(canvas);
-        var pageFrame = new Border
+        pageFrame = new Border
         {
             Child = (zoomSurface = new ZoomSurface(page, pageScale)), BorderThickness = new Thickness(1), BorderBrush = PaperEdge, CornerRadius = new CornerRadius(3),
             Margin = new Thickness(26, 4, 26, 35), HorizontalAlignment = HorizontalAlignment.Center
         };
-        scroller.Content = pageFrame;
+        // It stands under the paper, outside the writing area.
+        cornerAddButton = FooterButton(PlusIcon, "Add a page below", AddFromCorner);
+        cornerAddButton.Width = 34;
+        cornerAddButton.Height = 26;
+        cornerAddButton.Focusable = false;
+        cornerAddButton.HorizontalAlignment = HorizontalAlignment.Right;
+        cornerAddButton.VerticalAlignment = VerticalAlignment.Bottom;
+        cornerAddButton.Margin = new Thickness(0, 0, 26, 4);
+        var plus = (FrameworkElement)((StackPanel)cornerAddButton.Content).Children[0];
+        plus.Width = plus.Height = 16;
+        var paperArea = new Grid { HorizontalAlignment = HorizontalAlignment.Center };
+        paperArea.Children.Add(pageFrame);
+        paperArea.Children.Add(cornerAddButton);
+        scroller.Content = paperArea;
         scroller.HorizontalScrollBarVisibility = ScrollBarVisibility.Auto;
         scroller.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
         scroller.PanningMode = PanningMode.None;
@@ -84,8 +97,8 @@ internal sealed partial class Noteleaf
         scroller.Resources[SystemColors.ControlBrushKey] = Workspace;
         scroller.Resources[typeof(ScrollBar)] = WorkspaceScrollStyle();
         Place(workspace, scroller, 2);
-        printGuides = new PrintGuides(canvas, VisiblePageBounds, CanvasSheets, () => printSettings,
-            () => PaperAppearance.Background(paperTone), () => pageScale.ScaleX);
+        printGuides = new PrintGuides(canvas, VisiblePageBounds, CanvasSheets, ScreenGuides,
+            () => PaperAppearance.Background(paperTone), () => pageScale.ScaleX, () => PagesHaveGaps ? PageGap : 0);
         Place(workspace, printGuides, 2);
         dockHint = new Border { Height = 5, CornerRadius = new CornerRadius(2.5), Background = AccentBorder, Opacity = 0, IsHitTestVisible = false,
             Margin = new Thickness(80, 5, 80, 5) };
@@ -324,7 +337,7 @@ internal sealed partial class Noteleaf
     {
         var grid = new Grid { Background = Side };
         foreach (var height in new[] { new GridLength(Ui.TitleRow), new GridLength(38), new GridLength(36), new GridLength(32), GridLength.Auto,
-            new GridLength(32), new GridLength(1, GridUnitType.Star), new GridLength(44) })
+            new GridLength(32), new GridLength(1, GridUnitType.Star), GridLength.Auto, new GridLength(44) })
             grid.RowDefinitions.Add(new RowDefinition { Height = height });
 
         var heading = new DockPanel { Margin = new Thickness(13, 0, 8, 0) };
@@ -367,7 +380,11 @@ internal sealed partial class Noteleaf
         deleted.Margin = new Thickness(0, 0, 4, 0);
         deleted.Click += delegate { ShowDeletedPages(deleted, PlacementMode.Top); };
         foot.Children.Add(deleted);
-        Place(grid, new Border { BorderBrush = Line, BorderThickness = new Thickness(0, 1, 0, 0), Child = foot }, 7);
+        Place(grid, new Border { BorderBrush = Line, BorderThickness = new Thickness(0, 1, 0, 0), Child = foot }, 8);
+        spotifyRow = new Border { Background = Brushes.Transparent, BorderBrush = Line, BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(9, 7, 9, 6), Visibility = Visibility.Collapsed };
+        // The player is not part of the page list, so its menu for pages and sections stays away.
+        spotifyRow.MouseRightButtonUp += delegate(object sender, MouseButtonEventArgs e) { e.Handled = true; };
+        Place(grid, spotifyRow, 7);
 
         // Rows handle their own right-click, so this is reached from the empty space, captions and other buttons.
         grid.MouseRightButtonUp += delegate(object sender, MouseButtonEventArgs e)
@@ -457,6 +474,7 @@ internal sealed partial class Noteleaf
             if (string.IsNullOrEmpty(entry.Color)) entry.Color = SectionPalette[book.Sections.IndexOf(entry) % SectionPalette.Length].Name;
             var button = MakeSidebarRow(entry.Title, new NotebookCover(this, entry) { Width = 17, Height = 21 }, delegate { OpenSection(entry); }, entry.Pages.Count.ToString());
             button.Tag = entry;
+            ((DockPanel)button.Content).Children.Insert(1, SectionChatButton(entry));
             if (entry == activeSection) sectionGlider.Mark(button);
             System.Windows.Automation.AutomationProperties.SetItemStatus(button, entry == activeSection ? "Selected section" : "Section");
             button.PreviewMouseRightButtonUp += delegate(object sender, MouseButtonEventArgs e) { e.Handled = true; ShowSectionOptions(button, entry); };
@@ -499,6 +517,7 @@ internal sealed partial class Noteleaf
             RebuildSections();
             ScheduleSave();
         }));
+        panel.Children.Add(PopoverAction("Chat links…", ChatIcon, delegate { ShowSectionChats(anchor, section); }));
         panel.Children.Add(PopoverAction("Show in library", LibraryIcon, delegate { ShowLibrary("All", section); }));
         if (book.Sections.Count > 1)
         {
@@ -656,6 +675,10 @@ internal sealed partial class Noteleaf
         hint.MaxWidth = 170;
         hint.TextTrimming = TextTrimming.CharacterEllipsis;
         tools.Children.Add(hint);
+        spotifyFooter = FooterButton(NoteIcon, "Spotify", null);
+        spotifyFooter.Visibility = Visibility.Collapsed;
+        spotifyFooter.Click += delegate { ShowSpotifyPopover(); };
+        tools.Children.Add(spotifyFooter);
 
         paperButton = FooterButton(null, "Paper", null);
         var paperContent = new StackPanel { Orientation = Orientation.Horizontal };
@@ -760,6 +783,7 @@ internal sealed partial class Noteleaf
         var before = moving ? parts.Select(place).ToArray() : null;
         sidebarColumn.Width = new GridLength(show ? Ui.Sidebar : 0);
         sidebarToggle.Visibility = book.SidebarHidden ? Visibility.Visible : Visibility.Collapsed;
+        PlaceSpotify();
         ApplyRows();
         if (show) sidebar.Visibility = Visibility.Visible;
         if (moving)

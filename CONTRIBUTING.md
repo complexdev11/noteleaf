@@ -32,8 +32,10 @@ Opening `Noteleaf.exe` normally uses your real notebook in `%LocalAppData%\Notel
 | Shared controls and colors | `DesignSystem.cs`, `WorkspaceVisuals.cs`, `Appearance.cs`, `ThemedControls.xaml` |
 | Sidebar, tabs, library, settings | `WorkspaceLayout.cs`, `LibraryWorkspace.cs`, `SettingsWorkspace.cs` |
 | Color ring, Quick jump, tags | `ColorRing.cs`, `RingSettings.cs`, `QuickJump.cs`, `Tags.cs` |
+| Chrome link and extension | `ChatLink.cs`, `ChatWorkspace.cs`, `ChromeShot.cs`, `Extension/` |
+| Spotify | `SpotifyLink.cs`, `SpotifyAccount.cs`, `SpotifySongs.cs`, `SpotifyPanel.cs`, `SpotifyQueue.cs` |
 | Motion | `Motion.cs`, `Glider.cs` |
-| Handwriting | `StudyInkCanvas.cs`, `PenStyles.cs`, `InkSnapshots.cs` |
+| Handwriting | `StudyInkCanvas.cs`, `MouseInk.cs`, `PenStyles.cs`, `InkSnapshots.cs` |
 | Selection, erasing, gestures | `PageObjects.cs`, `SelectionWorkspace.cs`, `GestureRecognition.cs`, `GestureWorkspace.cs` |
 | Paper and export | `PaperTemplates.cs`, `PaperWorkspace.cs`, `DocumentExport.cs`, `ExportSurfaces.cs`, `SavePdf.cs` |
 | Saving and recovery | `NotebookStorage.cs`, `NotebookFiles.cs` |

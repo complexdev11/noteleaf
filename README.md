@@ -2,7 +2,7 @@
 
 **A free handwriting notebook for Windows, made for solving maths, physics and engineering problems with a pen tablet.**
 
-Snip a problem, paste it on the page, and work it out underneath by hand. Noteleaf is one small file. There is nothing to install, no account, and your notes stay on your computer.
+Snip a problem, paste it on the page, and work it out underneath by hand. Noteleaf is one small file. There is nothing to install and no account, and your notes stay on your computer unless you choose to send something.
 
 ### [Download Noteleaf for Windows](../../releases/latest)
 
@@ -13,7 +13,7 @@ Snip a problem, paste it on the page, and work it out underneath by hand. Notele
 
 ## What it does
 
-- **Write naturally.** Seven kinds of pen, with adjustable pressure, smoothing, stabilization and taper.
+- **Write naturally.** Seven kinds of pen, with adjustable pressure, smoothing, stabilization and taper. Mouse writing is smoothed too.
 - **Fix mistakes without changing tools.** Scribble over something to erase it. You choose how hard you need to scribble.
 - **Draw clean figures.** Hold Shift for straight lines, draw and hold to tidy a shape, or drag out axes, curves and other shapes.
 - **Switch tools without the toolbar.** Hold the pen's side button to open a ring with your pens, colors, eraser and select tool. You choose what it shows.
@@ -21,6 +21,9 @@ Snip a problem, paste it on the page, and work it out underneath by hand. Notele
 - **Choose your paper.** Ruled, square, dot, engineering, isometric, Cornell and more, on fixed or endless pages.
 - **Stay organized.** Sections, tabs, favorites, tags, a visual library, and search in page titles and typed text. Ctrl+K jumps to any page or command.
 - **Share your work.** Copy a page as a picture with one click, or press Ctrl+S to save a page or a whole section as PDF. PNG, JPEG and SVG work too.
+- **Use your own ChatGPT or Claude (optional).** Send a page or the current view to your chat to have your solution checked. ChatGPT can also remove the handwriting from a pasted problem, and you decide whether to keep the result.
+- **Grab problems from Chrome (optional).** Press Alt+Shift+S on any web page and drag a box. It lands on your open page.
+- **Control Spotify (optional).** A small player in the sidebar, with volume, queue and search.
 - **Keep your notes safe.** Noteleaf saves by itself, recovers after a crash, and keeps earlier versions.
 
 | Pens | Paper |
@@ -35,24 +38,34 @@ Snip a problem, paste it on the page, and work it out underneath by hand. Notele
 
 ## Get started
 
-1. Download `Noteleaf-5.2.3.exe` from [the latest release](../../releases/latest) and open it.
+1. Download `Noteleaf-5.10.1.exe` from [the latest release](../../releases/latest) and open it.
 2. Windows may show **"Windows protected your PC"**, because the app is new and not signed. If you downloaded it from this page, choose **More info**, then **Run anyway**. You can also [build it yourself](#build-it-yourself).
 3. Press **Win+Shift+S** to snip a problem, then **Ctrl+V** in Noteleaf.
 4. Pick a pen and write.
 
 Press **F1** in the app for all shortcuts. [The guide](docs/GUIDE.md) explains every feature.
 
+To use ChatGPT, Claude or screenshots from Chrome, add the small extension that comes inside the app. [Settings, ChatGPT and Claude](docs/GUIDE.md#chatgpt-and-claude) shows the steps.
+
 **You need** Windows 10 or 11. A pen tablet is best, and a mouse works too.
 
 ## Your notes are yours
 
-Noteleaf has no account, ads or tracking, and its code makes no network connections. Your notebook is a file in `%LocalAppData%\Noteleaf`. Copy that folder to back it up.
+Noteleaf has no account, ads or tracking. Your notebook is a file in `%LocalAppData%\Noteleaf`. Copy that folder to back it up.
+
+It works fully offline. Two features use the internet, and both are off until you turn them on:
+
+- **Chrome link:** the picture and prompt you send go to ChatGPT or Claude through Chrome and your own account. Noteleaf itself only talks to the extension on your PC. The extension can open ChatGPT and Claude pages, and other pages only when you take a screenshot there.
+- **Spotify:** play, pause and volume work through Windows, without the internet. The queue, search and linked volume connect to Spotify with an app key you create, and need Premium.
 
 ## Good to know
 
 - It runs only on Windows, and does not sync between devices.
 - Search does not read handwriting.
 - It cannot open PDFs yet. Paste a screenshot of the page instead.
+- Clear handwriting and Check solution depend on ChatGPT's and Claude's websites, so a change there can break them until Noteleaf is updated.
+- ChatGPT's terms do not allow automatic use of its answers, so Clear handwriting is at your own risk. Check anything an AI tells you.
+- Noteleaf is not made or endorsed by OpenAI, Anthropic, Google or Spotify.
 - Pen tablets differ. If pressure or writing feels wrong on yours, please [report it](../../issues) with your tablet's model.
 
 ## Build it yourself

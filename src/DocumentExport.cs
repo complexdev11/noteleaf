@@ -151,9 +151,10 @@ internal sealed class PrintGuides : FrameworkElement
     private readonly Func<PagePrintSettings> settings;
     private readonly Func<Color> paper;
     private readonly Func<double> zoom;
+    private readonly Func<double> gap;
 
     public PrintGuides(FrameworkElement page, Func<Rect> visibleRegion, Func<SheetLayout> layout,
-        Func<PagePrintSettings> settings, Func<Color> paper, Func<double> zoom)
+        Func<PagePrintSettings> settings, Func<Color> paper, Func<double> zoom, Func<double> gap)
     {
         this.page = page;
         this.visibleRegion = visibleRegion;
@@ -161,6 +162,7 @@ internal sealed class PrintGuides : FrameworkElement
         this.layout = layout;
         this.paper = paper;
         this.zoom = zoom;
+        this.gap = gap;
         IsHitTestVisible = false;
         ClipToBounds = true;
     }
@@ -174,7 +176,7 @@ internal sealed class PrintGuides : FrameworkElement
         Point origin = page.TranslatePoint(new Point(), this);
         double scale = zoom();
         drawingContext.PushTransform(new MatrixTransform(scale, 0, 0, scale, origin.X, origin.Y));
-        PaperRenderer.DrawGuides(drawingContext, region, layout(), options, paper(), scale);
+        PaperRenderer.DrawGuides(drawingContext, region, layout(), options, paper(), scale, gap());
         drawingContext.Pop();
     }
 }
@@ -226,6 +228,8 @@ internal sealed class PdfPart
     public ExportPage Page;
     public SheetLayout Layout;
     public IList<int> Sheets;
+    // Numbers printed on the sheets. Without them each sheet has its place in the document.
+    public IList<int> Numbers;
     public bool Grid = true;
     public bool PageNumbers;
     public bool Transparent;
@@ -241,6 +245,19 @@ internal static class PdfExport
             Grid = includeGrid, PageNumbers = pageNumbers, Transparent = transparentPaper } });
     }
 
+    // Sheets with ink, text or a picture, in order. Touching an edge does not count.
+    public static int[] UsedSheets(SheetLayout layout, ExportPage page)
+    {
+        var used = new SortedSet<int>();
+        foreach (var bounds in page.Bounds)
+            foreach (int index in layout.InRegion(bounds))
+            {
+                var part = Rect.Intersect(bounds, layout.Sheet(index));
+                if (!part.IsEmpty && (part.Width > .01 || bounds.Width <= .01) && (part.Height > .01 || bounds.Height <= .01)) used.Add(index);
+            }
+        return used.ToArray();
+    }
+
     // Parts are taken one at a time, so only one page's pictures are in memory.
     public static void Write(Stream output, IEnumerable<PdfPart> parts)
     {
@@ -248,14 +265,14 @@ internal static class PdfExport
         int catalog = writer.Reserve();
         int tree = writer.Reserve();
         var sheets = new List<int>();
-        foreach (var part in parts) WritePart(writer, tree, sheets, part.Page, part.Layout, part.Sheets, part.Grid, part.PageNumbers, part.Transparent);
+        foreach (var part in parts) WritePart(writer, tree, sheets, part.Page, part.Layout, part.Sheets, part.Numbers, part.Grid, part.PageNumbers, part.Transparent);
         writer.Object(tree, "<< /Type /Pages /Count " + sheets.Count + " /Kids [" +
             string.Join(" ", sheets.Select(sheet => sheet + " 0 R")) + "] >>");
         writer.Object(catalog, "<< /Type /Catalog /Pages " + tree + " 0 R >>");
         writer.Finish(catalog);
     }
 
-    private static void WritePart(PdfObjects writer, int tree, List<int> sheets, ExportPage page, SheetLayout layout, IEnumerable<int> chosen,
+    private static void WritePart(PdfObjects writer, int tree, List<int> sheets, ExportPage page, SheetLayout layout, IList<int> chosen, IList<int> numbers,
         bool includeGrid, bool pageNumbers, bool transparentPaper)
     {
         Color paperColor = PaperAppearance.Background(page.Paper.Color);
@@ -274,8 +291,9 @@ internal static class PdfExport
         if (pageNumbers) writer.Object(font, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
         var images = new Dictionary<ExportImage, int>();
         var objects = page.Objects.ToArray();
-        foreach (int index in chosen)
+        for (int place = 0; place < chosen.Count; place++)
         {
+            int index = chosen[place];
             Rect rect = layout.Sheet(index);
             int surface = writer.Reserve();
             var commands = new StringBuilder();
@@ -327,7 +345,7 @@ internal static class PdfExport
             commands.Append("Q\n");
             if (pageNumbers)
             {
-                string label = (index + 1).ToString(CultureInfo.InvariantCulture);
+                string label = (numbers == null ? index + 1 : numbers[place]).ToString(CultureInfo.InvariantCulture);
                 AppendColor(commands, AppearanceMath.Legible(Colors.Gray, paperColor, 4.5), "rg");
                 commands.Append("BT /PageLabel 9 Tf ").Append(PdfNumber(layout.Size.Width * .375 - label.Length * 2.502))
                     .Append(' ').Append(PdfNumber(layout.Margins.Bottom * .32 * SheetLayout.PointsPerDip)).Append(" Td (")

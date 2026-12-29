@@ -2,6 +2,99 @@
 
 Newest first.
 
+## 5.10.1, 2026-12-29
+
+- Clear handwriting no longer takes an older picture of the chat when the chat was only just opened, or when ChatGPT draws its older pictures again.
+- Extension 1.10.
+
+## 5.10, 2026-12-29
+
+- The Chrome link is always ready. **Use this tab** is gone: a section without its own chat uses the chat you had open last, or opens a new one.
+- A linked chat that is already open is always used again, also right after Chrome starts and for chats in a project. Otherwise it opens once.
+- Extension 1.9.
+
+## 5.9, 2026-12-29
+
+- Clicking a song in the Spotify queue or search plays it at once. A plus button beside found songs adds them to the queue.
+
+## 5.8, 2026-12-29
+
+- The Spotify player shows the queue, and has a quick search that adds songs to it.
+- Right-clicking the Spotify player no longer opens the sidebar's menu for pages and sections.
+
+## 5.7, 2026-12-29
+
+- The volume can be linked to the slider inside Spotify through Spotify's official connection. Set it up once in Settings, Spotify. It needs Premium and the internet.
+
+## 5.6.2, 2026-12-29
+
+- Fixed: changing the volume could bring Spotify to the front. Noteleaf uses Spotify's level in Windows again, and no longer moves the slider inside Spotify.
+
+## 5.6.1, 2026-12-29
+
+- The volume in the Spotify controls and the slider inside Spotify now follow each other.
+
+## 5.6, 2026-12-29
+
+- Optional Spotify controls at the bottom of the sidebar: track, cover, previous, play, next, shuffle, repeat, mute and volume. Turn them on in Settings, General.
+
+## 5.5, 2026-12-29
+
+- Screenshots from Chrome: press Alt+Shift+S on any page, or use the button in the extension, drag a box, and it is added to the page open in Noteleaf.
+
+## 5.4.1, 2026-12-29
+
+- Pages below each other are shown with a small gap. It replaces the boundary line on continuous and endless vertical pages.
+
+## 5.4, 2026-12-29
+
+- A plus button under the paper's bottom right corner adds a page. Endless pages don't show it, because they grow by themselves.
+- PDFs leave out every empty sheet and empty page, also in the middle, and number the rest without gaps.
+
+## 5.3.7, 2026-12-29
+
+- Clear handwriting waits for the finished image. It could take ChatGPT's drawing animation for the result and show an empty image.
+
+## 5.3.6, 2026-12-29
+
+- Clear handwriting brings the image back while the ChatGPT tab is covered. Chrome froze covered pages, so you had to open the tab first.
+
+## 5.3.5, 2026-12-29
+
+- Clear handwriting tells ChatGPT's picture from your own by comparing them. Before, ChatGPT's picture could be mistaken for yours and never came back.
+
+## 5.3.4, 2026-12-29
+
+- Clear handwriting waits longer for ChatGPT's picture, finds pictures Chrome has not loaded yet, and asks you to open the tab if Chrome paused it.
+- `chrome-link.log` beside the notebook notes kinds and sizes of what the extension saw when a picture does not come back. It holds no text or images.
+
+## 5.3.3, 2026-12-29
+
+- Noteleaf no longer sends through an outdated extension. It says how to reload it instead.
+- A second way to press Send when ChatGPT's button does not react.
+
+## 5.3.2, 2026-12-29
+
+- Every section row has a chat button to link, change or unlink its two chats.
+- The chosen ChatGPT or Claude chat stays on after its tab or Chrome closes, and a lost link comes back by itself.
+- Sending waits for a chat that is still answering, presses Send again if nothing happened, clears its own leftovers, and starts over if the page reloads.
+- Newer versions of Noteleaf update the extension by themselves from now on.
+
+## 5.3.1, 2026-12-29
+
+- Clear handwriting and Check solution can be sent without a prompt.
+
+## 5.3, 2026-12-29
+
+- A Chrome extension links Noteleaf to a ChatGPT or Claude tab you choose. It is off until you turn it on in Settings, ChatGPT and Claude.
+- Clear handwriting: select an image, write your own prompt, and ChatGPT's cleaned image appears in place with a check and an X. Ctrl+Z brings the original back.
+- Check solution: sends the current view or the whole page with your own prompt. In Claude you press Send yourself.
+- Each section can have its own chat for clearing handwriting and its own course materials chat. A chat that is already open in Chrome is used again.
+
+## 5.2.4, 2026-12-29
+
+- Writing with a mouse draws smooth curves instead of short straight pieces. Pen tablets write as before.
+
 ## 5.2.3, 2026-12-29
 
 - Ctrl+S saves the notebook and opens a Save as PDF menu: this page, or the whole section in one file.
