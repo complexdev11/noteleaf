@@ -1,0 +1,7 @@
+*.exe
+*.pdb
+/.verify/
+
+# Notebooks
+*.noteleaf
+notebook*.xml*

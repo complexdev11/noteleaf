@@ -1,0 +1,65 @@
+# Noteleaf guide
+
+To update, close Noteleaf and open the new executable. It reads your existing notebook and keeps a copy from before the upgrade. On a fresh install, an example page shows a practice problem to write on.
+
+The title bar holds the page tabs. Open the sliders icon in the title bar, or **Settings → Appearance**, to choose **Light**, **Dark**, or **Windows**. Pick an accent swatch or choose any color in the color picker. Noteleaf remembers your theme and accent. Windows controls its own file pickers. Press **F1** for the list of keyboard shortcuts. Interface motion follows **Animation effects** in Windows Settings unless you choose **On** or **Off** in **Settings → Accessibility**.
+
+The gear at the bottom of the sidebar, or **Ctrl+comma**, opens **Settings**. **Ctrl+B** hides or shows the sidebar. **Ctrl+L** opens the **Library**, which shows every section as a cover and every page as a thumbnail. Filter it by favorites or recent pages, search it, sort it, switch between grid and list, and drag a page onto a cover to move it. Press **Esc** to close it.
+
+1. Use **Snip screen** to open Windows Snipping Tool. Snip the problem, return to Noteleaf, and press **Ctrl+V**. Use **Win+Shift+S** when you are already in another app. You can also drop an image on the paper or use the **Image** menu to open a file.
+2. Click a pen tip to select it, then click the active tip to open its settings. Right-click or press **F4** on a focused tip to open them directly. Use the **+** beside the pens to open the library and create a preset. Star the pens you want pinned to the toolbar.
+3. Click the eraser again once active, or right-click it, to choose Whole Stroke, Partial Stroke, Precision, or Highlighter Only. Adjust the size and use the live preview. Enable **Return to previous pen** to switch back after an erase. Open **Handwriting gestures** here or from the Shapes menu to configure scribble-to-erase and draw-and-hold. With **Scribble to erase** on, scrub back and forth over handwriting, in one place or moving across a word. **How hard to scribble** sets how many strokes it takes: Light about 3, Normal 4, Firm 6, Very firm 8.
+4. Click Select again once active, or right-click it, to choose freehand lasso, rectangle, or object selection and set object filters. Shift adds to the selection and Ctrl toggles objects. Drag the selection to move it, the square handles to resize it, or the round handle to rotate it. Hold Shift to scale proportionally or snap rotation. The floating selection toolbar and its **More** menu offer appearance edits, duplication, grouping, locking, layer order, and other commands. Press **Delete** to remove selected objects. Use **Ctrl+C** and **Ctrl+V** to copy and paste them between Noteleaf pages.
+5. Use **Copy visible canvas** or **Copy entire page** in the drawing toolbar. Paste the resulting image with **Ctrl+V** in the destination app.
+
+Use **+** beside **Sections** to create a section, and **New page** to add pages to the selected section. Use **•••** in the header or right-click a page to rename, duplicate, move, or delete it. The same menu moves a page up or down. Right-click a section to rename it, choose its cover color, or delete it. Press **F2** or double-click a tab to rename a page. Star a page to add it to Favorites. Drag pages, sections, and tabs to reorder them. **Recently Deleted** restores pages with their ink and images, including pages from a deleted section. Use **Search pages** (**Ctrl+F**) to find page titles and typed text in every section. Handwriting is not searchable. Pages from Noteleaf 1 appear under **General** the first time Noteleaf 2 opens. The notebook is stored in %LocalAppData%\Noteleaf.
+
+Each opened page has a tab across the top. Click a tab or press **Ctrl+Tab** to switch pages. **Ctrl+Shift+Tab** cycles backward. Click a tab's **×**, middle-click its tab, or press **Ctrl+W** to close it without removing the page. **Ctrl+T** or **+** on the tab strip creates a new page and opens it in a tab. The app restores open tabs on restart and keeps scroll, zoom, and undo history separate for each tab while they are open.
+
+Drag any tool or pen left or right to reorder the drawing toolbar. Scroll over the toolbar if some tools are out of view. Drag the dotted handle to move the toolbar. Drop it at the top or bottom edge to dock it there, or anywhere else to float it. Clicking the handle also switches between floating and docked. Right-click it for the same choices and to reset the tool order. Noteleaf remembers the tool order, mode, and position across restarts.
+
+Right-click anywhere in the sidebar to add a page or section. On a section, the new page goes into that section.
+
+Press **Esc** after placing an image to move or resize it. Drag the image to move it, a corner to resize it in proportion, or a side to stretch it. Click another image to work on that one. Hold the left button on empty paper and drag a box to select everything inside it, handwriting and images alike. Press **Backspace** or **Delete** to delete the selection or the framed image. The select tool (**L**) draws the same box and can start on top of an image. Press **Esc** again to return to the pen, eraser, or other tool you were using. Hold **Shift** before or during a pen stroke to make it a straight horizontal or vertical line. The line follows the direction you are drawing, stays straight until you lift the pen, and uses the current pen at a steady width.
+
+Hold **Ctrl** and scroll over the paper to zoom around the pointer. Use **Ctrl+Plus**, **Ctrl+Minus**, or the footer zoom buttons to zoom around the center. Click the percentage to enter an exact value from 10% to 800%, fit the current printable sheet, fit the canvas width, or fit selected content. **Ctrl+0** returns to 100%. The zoom menu can also show a minimap on infinite canvases. Click or drag inside the minimap to move around the page.
+
+Use the wheel to scroll vertically or **Shift+wheel** to scroll horizontally. Hold **Space** and drag to pan temporarily, or select the hand tool with **G**. Zoom and pan gestures wait until pen input is finished. The straightedge snaps a dragged line to 15-degree steps. Open **Shapes** to pick from twelve previews, including axes, a quadrant, a sine wave, and a parabola, then drag on the page to draw. Hold **Shift** for straight lines, squares, and circles. The focus button or **F11** hides the sidebar, title bar, and status bar, and restores them.
+
+Click the paper name at the bottom right for ten template previews, paper colors, spacing, line strength, and thickness. Changes show on the page at once and count as one undo step. **Page size, margins and layout…** opens the full page setup. There, **Style** sets the paper and grid colors, grid spacing and opacity, and line thickness. **Layout** sets the paper size, orientation, writing margins, and canvas mode. **PDF** sets print margins, boundary thickness and dash style, page numbers, and manual breaks. Use the live preview to move between sheets. **Apply paper settings** saves the changes for the open document. **Cancel** discards them.
+
+**Fixed page** uses one printable sheet. **Continuous pages** stacks sheets and the footer **+** adds another. Click **∞** to add sheets automatically as you scroll down, with PDF boundaries visible between sheets. Click **∞** again to return to continuous pages. On a two-dimensional canvas, **∞** first switches it to vertical pages and keeps existing ink and images. Two-dimensional scrolling is available from **Paper → Layout**. The status bar stays visible when the window is maximized. Press **Ctrl+Z** or **Ctrl+Y** to undo or redo a page edit. **Ctrl+S** saves the live notebook, **Ctrl+Shift+S** saves a copy, and **Ctrl+Alt+S** opens Snipping Tool.
+
+## Document export
+
+Open **Export** to preview PDF, PNG, JPEG, SVG, and editable notebook output. For paginated exports, choose the sheet range, paper size, orientation, print margins, and page numbers. Saving applies any changed paper settings to the current page so its boundaries match the export. The paper picker supports manual page breaks and visible PDF guides. The preview flags objects that cross sheet edges.
+
+PDF and SVG preserve vector ink and embed screenshots at their stored pixel resolution. PNG and JPEG support 36–600 DPI. PDF, PNG, and SVG support transparent backgrounds. Toggle the grid independently. PNG, JPEG, and SVG can export the visible canvas, all page content, or paginated sheets. A multi-sheet image export writes a ZIP with individually numbered files. Boundary guides stay out of exports.
+
+Choose **Editable Noteleaf notebook** or press **Ctrl+Shift+S** to export an editable `.noteleaf` copy of the entire notebook. **Import notebook** adds its sections and pages alongside your current notes.
+
+## Autosave and recovery
+
+Autosave writes on a background thread after a pause in editing and also checks for pending edits during longer sessions. **Ctrl+S** saves immediately. Noteleaf flushes a complete checkpoint before replacing the notebook. After an interruption it can recover a completed checkpoint, the previous save, or a dated version. An incomplete write leaves the preceding notebook intact.
+
+**Saved notebook versions** is available from Export and **Settings → Storage and backups**. It offers the preceding save, pre-upgrade copies, and up to eight dated versions. Dated versions are spaced at least five minutes apart while saving. Save a version as an editable copy and import it to recover individual pages. Earlier notebooks open in 4.0 and their pre-upgrade files are preserved.
+
+## Clipboard captures
+
+**Copy visible canvas** (**Ctrl+Shift+C**) captures the document area at the current zoom and scroll position. **Copy entire page** (**Ctrl+Shift+Alt+C**) includes offscreen content and trims unused space on infinite canvases with a 24-DIP margin. A notice with a small preview confirms each copy. Captures include page artwork and paper and leave out the application controls and selection handles.
+
+Open **Settings → Screenshots and export** to change the resolution, shortcuts, paper pattern, and PDF boundary guide options. Noteleaf places PNG and bitmap formats directly on the Windows clipboard. Large captures are scaled to fit within 8,192 pixels per side and 20 megapixels. Very dense paper details may be simplified at that scale.
+
+## Handwriting and tablet
+
+Open **Settings → Handwriting** and choose **Open editor…** for the full test area. The test area uses the current pen. Choose Natural, Precise, Smooth, Technical mathematics, or Custom. Use **Save preset** to keep a named profile and **Apply handwriting settings** to save your changes.
+
+In **Pressure**, drag the curve point or move it with the arrow keys. Set light-contact and firm-pressure thresholds to calibrate the input range, then adjust the output limits. In **Stroke**, tune smoothing, stabilization, and endpoint taper separately. **Pen-only handwriting** keeps the mouse and touch from drawing. The diagnostics show device and tip information plus pressure, optional tilt and twist, sample counts, and the delivery rate when Windows reports them.
+
+On a physical tablet, check light-to-firm pressure, fast handwriting, pen-up taper, pen-only mode, and any tilt, twist, or inverted-tip behavior your driver exposes. The sample delivery rate measures input received by Noteleaf and does not measure pen-to-screen latency.
+
+## Pen presets
+
+Choose Ballpoint, Fountain pen, Fine liner, Pencil, Brush pen, Marker, or Highlighter. Each type starts with its own nib dimensions, pressure response, and opacity. The Pencil uses translucent lead-like ink. The Highlighter uses a broad translucent tip with adjustable opacity. Changing type applies its nib and dynamics defaults while keeping the preset’s name, color, and pin state.
+
+Use **Ink** for color, thickness, and opacity. **Dynamics** sets the pressure curve, smoothing, stabilization, and taper. **Advanced** sets the nib shape, height, angle, pressure limits, and order in the library. Use the preset’s action row to rename, duplicate, or delete it. The sample is rendered with the same ink settings used on the page, and you can write in the small test area below it. Edits affect new strokes. Opacity is preserved when you save, capture, or export your ink.
