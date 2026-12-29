@@ -8,7 +8,7 @@ Snip a problem, paste it on the page, and work it out underneath by hand. Notele
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/workspace-dark.png">
-  <img src="docs/images/workspace-light.png" alt="A Noteleaf page with a pasted signals problem, the pen toolbar above it, and sections and pages in the sidebar">
+  <img src="docs/images/workspace-light.png" alt="A Noteleaf page with a pasted signals problem solved by hand below it, the pen toolbar above, and sections and pages in the sidebar">
 </picture>
 
 ## What it does
@@ -26,15 +26,49 @@ Snip a problem, paste it on the page, and work it out underneath by hand. Notele
 - **Control Spotify (optional).** A small player in the sidebar, with volume, queue and search.
 - **Keep your notes safe.** Noteleaf saves by itself, recovers after a crash, and keeps earlier versions.
 
+## See it
+
+These pictures show the real app with made-up example notes.
+
+### Clear the handwriting from a problem
+
+Select a pasted problem and press **Clear handwriting**. Your ChatGPT chat makes a clean copy, and you choose whether to keep it. The clean copy below was made for this example. ChatGPT's own results vary.
+
+| Before | After |
+| --- | --- |
+| <img src="docs/images/clear-before.png" width="420" alt="A circuit problem with handwritten notes over it, and a Clear handwriting button below"> | <img src="docs/images/clear-after.png" width="420" alt="The same problem without the handwriting, with a check and an X to keep or reject it"> |
+
+### Check your solution
+
+Ask your own ChatGPT or Claude chat about the page you are working on. Each section can have its own chats.
+
+<img src="docs/images/check-solution.png" width="760" alt="The prompt box over a solved page, asking whether the sketch in part b is right">
+
+| Chats for each section | Grab a problem from Chrome |
+| --- | --- |
+| <img src="docs/images/section-chats.png" width="420" alt="The chats linked to the Signals section, one for clearing handwriting and one for checking solutions"> | <img src="docs/images/chrome-screenshot.png" width="420" alt="A web page dimmed in Chrome, with a box dragged around one problem"> |
+
+### Music without leaving the page
+
+<img src="docs/images/spotify.png" width="480" alt="The Spotify player in the sidebar with its queue and search open">
+
+### Pens, paper and quick tools
+
 | Pens | Paper |
 | --- | --- |
 | <img src="docs/images/pen.png" width="380" alt="Pen panel with a live stroke, colors, thickness and opacity"> | <img src="docs/images/paper.png" width="380" alt="Paper panel with ten templates, colors and line settings"> |
 
 | Color ring | Quick jump |
 | --- | --- |
-| <img src="docs/images/color-ring.png" width="300" alt="A ring on the page with two pens, three colors, the eraser and the select tool"> | <img src="docs/images/quick-jump.png" width="380" alt="Quick jump listing a pen, pages and a command that match the typed letters"> |
+| <img src="docs/images/color-ring.png" width="420" alt="A ring on the page with five pens, six colors, the eraser and the select tool"> | <img src="docs/images/quick-jump.png" width="420" alt="Quick jump listing a pen, pages and a command that match the typed letters"> |
 
-![The library, with sections as covers and pages as thumbnails](docs/images/library.png)
+### Everything in one library
+
+![The library, with sections as covers and pages of handwritten notes as thumbnails](docs/images/library.png)
+
+| Save as PDF with Ctrl+S |
+| --- |
+| <img src="docs/images/save-pdf.png" width="360" alt="The Save as PDF menu with this page and the whole section"> |
 
 ## Get started
 
