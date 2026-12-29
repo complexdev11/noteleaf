@@ -1,6 +1,6 @@
 # Noteleaf design system
 
-The page is the brightest and largest thing in the window. Everything else is quiet until it is needed. Code: `DesignSystem.cs` (measurements and controls), `ApplyWorkspacePalette` in `WorkspaceVisuals.cs` (colors), `ThemedControls.xaml` (text boxes, switches, lists), `Motion.cs` (movement).
+The page is the brightest and largest thing in the window. Everything else is quiet until it is needed. Code: `DesignSystem.cs` (measurements and controls), `ApplyWorkspacePalette` in `WorkspaceVisuals.cs` (colors), `ThemedControls.xaml` (text boxes, switches, lists), `MotionEngine.cs`, `Motion.cs` and `Transitions.cs` (movement).
 
 ## Principles
 
@@ -80,7 +80,7 @@ Simple changes use a popover and show on the page immediately. A slider drag in 
 
 | State | Treatment |
 | --- | --- |
-| Hover | `HoverFill` over the control |
+| Hover | `HoverFill` over the whole control, faded in |
 | Pressed | `PressFill`, and tool icons shrink to 88% |
 | Selected | `AccentLight` fill; the active pen also rises 10 px |
 | Keyboard focus | 2 px `AccentBorder` ring |
@@ -95,13 +95,23 @@ Simple changes use a popover and show on the page immediately. A slider drag in 
 | Popover | 190 | Menus and dialogs opening |
 | Page | 220 | Page changes |
 | Layout | 240 | Sidebar, focus view, theme cross-fade |
+| Flight | 360 | A page between the library and the workspace |
 
-Movement uses a cubic ease-out. The final value is stored before an animation starts, so it can be interrupted at any point. Motion follows Windows unless the user chooses On or Off in Settings, Accessibility. Nothing animates on the live ink path.
+Fades use a cubic ease-out, movement mostly springs. The final value is stored before an animation starts. An interrupted movement continues from where it is, with the speed it has. Motion follows Windows unless the user chooses On or Off in Settings, Accessibility. Nothing animates on the live ink path.
 
 ## Springs and the gliding highlight (5.1)
 
 - **Snap** (360 ms) passes its goal by about 3% and settles. Use it for things that pop: pens, panels, icons, notices.
 - **Glide** (320 ms) has almost no overshoot. Use it for a highlight, a segmented choice, or a switch.
+- **Carry** has no overshoot. Use it for large things: a page, a panel changing size.
 - **GliderHost** draws one highlight per list: a flat tint in the toolbar, a raised card in the sidebar. Never give two items in one list a highlight.
 - Under a colored pen the tint takes a little of its ink. Dark and grey inks keep the neutral tint.
-- Nothing moves because of writing.
+- Nothing moves because of writing, and a pen on the page ends every movement.
+
+## Connected movement (5.11)
+
+- Controls take hover, press and focus from the `Feel` properties in their template. Do not add storyboards or separate hover code.
+- The same page is never shown twice. While its picture flies, the real page and its card stay hidden.
+- Popovers grow from their button, sit 6 px away from it, and leave faster than they came.
+- The chosen item is larger than the rest, and the one under the pointer is the largest (`Swell`). Give every new list, tool or tile this motion. It must fit the space already there and never cause layout while it moves: passing over a list shifts nothing.
+- Every movement must look right when it is turned around halfway, and must be skipped when motion is off.

@@ -2,6 +2,28 @@
 
 Newest first.
 
+## 5.13, 2026-12-29
+
+- Growing under the pointer is smooth now. One wave of size follows the pointer continuously, instead of each item starting when the pointer enters it.
+- Rows, names and pictures no longer shake or shift while they grow. Only opening a page or section moves rows.
+- The highlight glides to the opened page together with its row. The amount of growth is smaller and calmer.
+
+## 5.12, 2026-12-29
+
+- The open page and section are larger than the others. Whatever the pointer is on grows, its neighbors grow a little, and the size travels along as you move.
+- The same motion is used in the toolbar and pens, tabs, library covers and pages, menus, colors, paper, shape and eraser choices, settings, the color ring and the Spotify controls.
+- With motion off, nothing grows under the pointer, and the open page and section still stay larger.
+
+## 5.11, 2026-12-29
+
+- One motion engine for the whole app. Springs keep their speed when you change your mind halfway, and nothing waits for a movement to end.
+- A page grows out of its card when you open it from the library, and shrinks back onto it when you return. Putting the pen on the page ends any movement at once.
+- Buttons, switches, sliders, lists, text boxes, menus, tooltips and scroll bars have softer hover, press and focus states.
+- Panels sit a fixed small distance from their button, close with a movement, and change size smoothly between tabs.
+- Finer pens in the toolbar, and notebook covers with cloth, a spine and pages.
+- Rounded window corners and a shadow on Windows 11, and snap layouts over the maximize button.
+- Fixed: the window could be made smaller than its smallest usable size. Slider tracks were invisible in some dark dialogs.
+
 ## 5.10.1, 2026-12-29
 
 - Clear handwriting no longer takes an older picture of the chat when the chat was only just opened, or when ChatGPT draws its older pictures again.

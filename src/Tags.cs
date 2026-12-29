@@ -151,6 +151,6 @@ internal sealed partial class Noteleaf
     {
         libraryTag = tag;
         RefreshLibrary();
-        Reveal(libraryPages, 6, Ui.Page);
+        Cascade(libraryPages);
     }
 }

@@ -120,6 +120,19 @@ internal sealed partial class Noteleaf
             Click(sample.focusButton);
             sample.UpdateLayout();
             Require(!sample.focusView && sample.WindowPart(new Point(150, 22)) == 2, "The focus button did not bring the title bar back.");
+
+            // Windows only offers snap layouts over a button it knows as Maximize, and then that button no longer gets normal clicks.
+            Require(sample.WindowPart(sample.maximizeButton.TranslatePoint(new Point(20, 20), sample)) == 9, "Windows does not recognize the maximize button.");
+            var frame = new System.Windows.Interop.WindowInteropHelper(sample).Handle;
+            var shape = sample.WindowState;
+            for (int press = 0; press < 2; press++)
+            {
+                AskWindow(frame, press == 0 ? 0xA1 : 0xA3, new IntPtr(9), IntPtr.Zero);
+                AskWindow(frame, 0xA2, new IntPtr(9), IntPtr.Zero);
+                RunFor(60);
+                Require((sample.WindowState == shape) == (press == 1), "The maximize button did not switch the window's size.");
+            }
+            sample.UpdateLayout();
             report.Add("Toolbar docking, sidebar hiding and focus view kept their layout.");
 
             // Paper popover: live, and one undo step

@@ -183,7 +183,6 @@ internal sealed partial class Noteleaf
         resources["NoteleafHairline"] = Hairline;
         resources["NoteleafWell"] = Well;
         resources["NoteleafPopupAnimation"] = MotionEnabled ? PopupAnimation.Fade : PopupAnimation.None;
-        EventManager.RegisterClassHandler(typeof(CheckBox), ButtonBase.ClickEvent, new RoutedEventHandler(MoveSwitchKnob));
         resources[typeof(ScrollBar)] = WorkspaceScrollStyle();
         using (var templates = typeof(Noteleaf).Assembly.GetManifestResourceStream("ThemedControls.xaml"))
             resources.MergedDictionaries.Add((ResourceDictionary)System.Windows.Markup.XamlReader.Load(templates));
@@ -198,6 +197,9 @@ internal sealed partial class Noteleaf
         if (handle == IntPtr.Zero) return;
         int immersive = dark ? 1 : 0;
         int header = ColorRef(Chrome.Color), text = ColorRef(Ink.Color), border = ColorRef(Line.Color);
+        // Windows 11 rounds the window and squares it again when it is maximized or snapped. Older versions ignore this.
+        int rounded = 2;
+        DwmSetWindowAttribute(handle, 33, ref rounded, sizeof(int));
         DwmSetWindowAttribute(handle, 20, ref immersive, sizeof(int));
         DwmSetWindowAttribute(handle, 34, ref border, sizeof(int));
         DwmSetWindowAttribute(handle, 35, ref header, sizeof(int));

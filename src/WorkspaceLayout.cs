@@ -113,6 +113,7 @@ internal sealed partial class Noteleaf
         Place(workspace, footer, 4);
         emptyPage = BuildEmptyPage();
         Place(workspace, emptyPage, 2);
+        SetupTransitions();
         return root;
     }
 
@@ -125,6 +126,7 @@ internal sealed partial class Noteleaf
         var actions = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
         var create = QuietButton("New page", PlusIcon, AddNote);
         create.Background = Accent;
+        create.Template = ButtonTemplate(tactile: true);
         create.Foreground = OnAccent;
         var browse = QuietButton("Open library", LibraryIcon, delegate { ShowLibrary("All", null); });
         browse.Margin = new Thickness(8, 0, 0, 0);
@@ -236,6 +238,10 @@ internal sealed partial class Noteleaf
         layers.Children.Add(contents);
         tab.Card = new Border { Child = layers, Width = 160, Height = 32, CornerRadius = new CornerRadius(Ui.RadiusControl), BorderThickness = new Thickness(1),
             BorderBrush = Brushes.Transparent, Background = Brushes.Transparent, Margin = new Thickness(0, 0, 4, 0), Tag = tab };
+        tab.Label.RenderTransformOrigin = new Point(0, .5);
+        tab.Label.Margin = new Thickness(0, 0, 7, 0);
+        Swell.Add(tab.Card, delegate(Swell.Part part) { Swell.Zoom(tab.Label, 1 + .06 * part.Size); });
+        Swell.Loosen(tab.Label);
         tab.Card.PreviewMouseUp += delegate(object sender, MouseButtonEventArgs e)
         {
             if (e.ChangedButton != MouseButton.Middle) return;
@@ -362,7 +368,7 @@ internal sealed partial class Noteleaf
         sectionList.Margin = new Thickness(9, 0, 9, 0);
         sectionGlider = new GliderHost(sectionList, Ui.RadiusControl, true);
         pageGlider = new GliderHost(pageList, Ui.RadiusControl, true);
-        Place(grid, new ScrollViewer { Content = sectionGlider, MaxHeight = 172, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+        Place(grid, new ScrollViewer { Content = sectionGlider, MaxHeight = 178, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled }, 4);
 
         var addPage = SidebarAdd("New page (Ctrl+N)", AddNote);
@@ -439,7 +445,7 @@ internal sealed partial class Noteleaf
         return row;
     }
 
-    private Button MakeSidebarRow(string title, FrameworkElement glyph, Action action, string count = null, double height = 32)
+    private Button MakeSidebarRow(string title, FrameworkElement glyph, Action action, string count = null, double height = 32, double taller = 0)
     {
         var button = MakeButton(null, null, title, action);
         button.Height = height;
@@ -462,17 +468,21 @@ internal sealed partial class Noteleaf
         label.TextTrimming = TextTrimming.CharacterEllipsis;
         content.Children.Add(label);
         button.Content = content;
+        SwellRow(button, glyph, label, height, taller);
         return button;
     }
 
+    private const double RowGrowth = 4;
+
     private void RebuildSections()
     {
+        var sizes = Swell.Remember(sectionList);
         sectionList.Children.Clear();
         foreach (var section in book.Sections)
         {
             var entry = section;
             if (string.IsNullOrEmpty(entry.Color)) entry.Color = SectionPalette[book.Sections.IndexOf(entry) % SectionPalette.Length].Name;
-            var button = MakeSidebarRow(entry.Title, new NotebookCover(this, entry) { Width = 17, Height = 21 }, delegate { OpenSection(entry); }, entry.Pages.Count.ToString());
+            var button = MakeSidebarRow(entry.Title, new NotebookCover(this, entry) { Width = 17, Height = 21 }, delegate { OpenSection(entry); }, entry.Pages.Count.ToString(), 32, RowGrowth);
             button.Tag = entry;
             ((DockPanel)button.Content).Children.Insert(1, SectionChatButton(entry));
             if (entry == activeSection) sectionGlider.Mark(button);
@@ -486,6 +496,8 @@ internal sealed partial class Noteleaf
             };
             sectionList.Children.Add(button);
         }
+        Swell.Recall(sectionList, sizes);
+        foreach (Button row in sectionList.Children) Swell.Choose(row, row.Tag == activeSection);
         if (LibraryOpen) RefreshLibrary();
     }
 
@@ -575,6 +587,7 @@ internal sealed partial class Noteleaf
 
     private void RebuildPageList()
     {
+        var sizes = Swell.Remember(pageList);
         pageList.Children.Clear();
         pageLabels.Clear();
         pageThumbs.Clear();
@@ -587,6 +600,7 @@ internal sealed partial class Noteleaf
             var tally = ((DockPanel)row.Content).Children.OfType<TextBlock>().FirstOrDefault(label => Equals(label.Tag, "Section count"));
             if (tally != null) tally.Text = ((Section)row.Tag).Pages.Count.ToString();
         }
+        Swell.Recall(pageList, sizes);
         MarkActivePage();
         if (LibraryOpen) RefreshLibrary();
     }
@@ -595,7 +609,7 @@ internal sealed partial class Noteleaf
     {
         var thumb = new PageThumb { Width = 26, Height = 36 };
         thumb.Show(page.Content);
-        var button = MakeSidebarRow(DisplayTitle(page), thumb, delegate { OpenNote(page); }, owner, 45);
+        var button = MakeSidebarRow(DisplayTitle(page), thumb, delegate { OpenNote(page); }, owner, 45, 8);
         button.Tag = page;
         var row = (DockPanel)button.Content;
         if (page.Favorite)
@@ -641,6 +655,7 @@ internal sealed partial class Noteleaf
         foreach (var button in pageList.Children.OfType<Button>())
         {
             bool active = button.Tag == current;
+            Swell.Choose(button, active);
             TextBlock label;
             if (pageLabels.TryGetValue((Note)button.Tag, out label)) label.FontWeight = active ? FontWeights.SemiBold : FontWeights.Normal;
         }
@@ -653,6 +668,7 @@ internal sealed partial class Noteleaf
         foreach (var tab in tabs)
         {
             bool selected = tab == activeTab;
+            Swell.Choose(tab.Card, selected);
             tab.Card.Background = selected ? White : Brushes.Transparent;
             tab.Card.BorderBrush = selected ? (Brush)Line : Brushes.Transparent;
             tab.Label.Foreground = selected ? Ink : Muted;

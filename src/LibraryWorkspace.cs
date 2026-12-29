@@ -112,16 +112,25 @@ internal sealed class PageThumb : FrameworkElement
         InvalidateVisual();
     }
 
-    protected override void OnRender(DrawingContext drawing)
+    internal BitmapSource Picture { get { return image; } }
+
+    // The page itself, without the empty strip beside or above it
+    internal Rect PictureArea
     {
-        var area = new Rect(RenderSize);
-        if (area.Width < 4 || area.Height < 4) return;
-        if (image != null)
+        get
         {
+            var area = new Rect(RenderSize);
+            if (image == null) return area;
             double scale = Math.Min(area.Width / image.PixelWidth, area.Height / image.PixelHeight);
             var size = new Size(image.PixelWidth * scale, image.PixelHeight * scale);
-            area = new Rect(Math.Round((area.Width - size.Width) / 2), Math.Round((area.Height - size.Height) / 2), Math.Round(size.Width), Math.Round(size.Height));
+            return new Rect(Math.Round((area.Width - size.Width) / 2), Math.Round((area.Height - size.Height) / 2), Math.Round(size.Width), Math.Round(size.Height));
         }
+    }
+
+    protected override void OnRender(DrawingContext drawing)
+    {
+        if (RenderSize.Width < 4 || RenderSize.Height < 4) return;
+        var area = PictureArea;
         double radius = area.Width > 60 ? 5 : 3;
         drawing.PushClip(new RectangleGeometry(area, radius, radius));
         drawing.DrawRectangle(blank, null, area);
@@ -174,33 +183,73 @@ internal sealed partial class Noteleaf
             if (w < 6 || h < 6) return;
             var color = owner.CoverOf(section);
             double radius = Math.Max(2.5, w * .09), spine = Math.Max(3, Math.Round(w * .13));
-            var cover = new RectangleGeometry(new Rect(0, 0, w, h), radius, radius);
-            if (w > 40)
+            bool large = w > 40;
+            if (large)
             {
-                // Page edges show past the cover on the open side.
-                drawing.DrawRoundedRectangle(ColorBrush(owner.effectiveDark ? "#C9CBCE" : "#FBFBFA"), new Pen(Line, 1), new Rect(3, 3, w - .5, h - 5), radius * .7, radius * .7);
+                // A soft foot under the book, then the block of pages, which shows past the cover on the open side
+                drawing.DrawRoundedRectangle(Shade(26, 0), null, new Rect(1, 4, w + 1.5, h - 1.5), radius, radius);
+                drawing.DrawRoundedRectangle(Shade(20, 0), null, new Rect(0, 2.5, w + .5, h - 1), radius, radius);
+                drawing.DrawRoundedRectangle(ColorBrush(owner.effectiveDark ? "#C9CBCE" : "#FBFBFA"), new Pen(Shade(38, 0), .75), new Rect(3, 2.5, w - 1.5, h - 5), radius * .6, radius * .6);
+                for (double x = w - .2; x < w + 1.2; x += 1) drawing.DrawRectangle(Shade(30, 0), null, new Rect(x, 5, .4, h - 10));
             }
-            drawing.PushClip(cover);
-            drawing.DrawRectangle(new SolidColorBrush(color), null, new Rect(0, 0, w, h));
-            drawing.DrawRectangle(new SolidColorBrush(AppearanceMath.Mix(color, Colors.Black, .2)), null, new Rect(0, 0, spine, h));
-            if (w > 40)
+            var face = new Rect(0, 0, large ? w - 1 : w, h);
+            var cloth = new LinearGradientBrush(AppearanceMath.Mix(color, Colors.White, .1), AppearanceMath.Mix(color, Colors.Black, .1), new Point(0, 0), new Point(.8, 1));
+            drawing.PushClip(new RectangleGeometry(face, radius, radius));
+            drawing.DrawRectangle(cloth, null, face);
+            if (large)
             {
+                // Woven cloth, just strong enough to keep the cover from looking like a flat swatch
+                for (double y = 1.5; y < h; y += 2) drawing.DrawRectangle(Shade(9, 0), null, new Rect(spine, y, w, .6));
+                for (double x = spine + 2; x < w; x += 2) drawing.DrawRectangle(Shade(9, 255), null, new Rect(x, 0, .6, h));
+            }
+            // The spine turns away from the light, with a pressed fold beside it.
+            var round = new LinearGradientBrush { EndPoint = new Point(1, 0) };
+            round.GradientStops.Add(new GradientStop(AppearanceMath.Mix(color, Colors.Black, .36), 0));
+            round.GradientStops.Add(new GradientStop(AppearanceMath.Mix(color, Colors.Black, .12), .5));
+            round.GradientStops.Add(new GradientStop(AppearanceMath.Mix(color, Colors.Black, .24), 1));
+            drawing.DrawRectangle(round, null, new Rect(0, 0, spine, h));
+            if (large)
+            {
+                drawing.DrawRectangle(Shade(60, 0), null, new Rect(spine, 0, 1, h));
+                drawing.DrawRectangle(Shade(46, 255), null, new Rect(spine + 1, 0, .8, h));
+                var line = new Pen(Shade(58, 0), 1.3) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round };
+                var foil = new Pen(Shade(205, 255), 1.3) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round };
+                // The leaf is pressed into the cloth: its shadow first, then the foil.
+                drawing.PushTransform(new TranslateTransform(w - 27, h - 28.2));
+                drawing.DrawGeometry(null, line, Leaf);
+                drawing.Pop();
                 drawing.PushTransform(new TranslateTransform(w - 27, h - 29));
-                drawing.DrawGeometry(null, new Pen(new SolidColorBrush(Color.FromArgb(178, 255, 255, 255)), 1.4)
-                    { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round }, Leaf);
+                drawing.DrawGeometry(null, foil, Leaf);
                 drawing.Pop();
             }
             drawing.Pop();
+            // Light catches the edge of the board.
+            face.Inflate(-.5, -.5);
+            drawing.DrawRoundedRectangle(null, new Pen(Shade(large ? (byte)44 : (byte)28, 255), .8), face, radius, radius);
         }
+
+        private static Brush Shade(byte strength, byte tone)
+        {
+            var brush = new SolidColorBrush(Color.FromArgb(strength, tone, tone, tone));
+            brush.Freeze();
+            return brush;
+        }
+    }
+
+    // The top of the page, as much as its thumbnail shows
+    private static Rect ThumbnailRegion(NoteContent content)
+    {
+        var tile = MakeSheets(ReadPaper(content), content.Print ?? new PagePrintSettings(), new Size(content.Width, content.Height)).Tile;
+        double width = PaperRenderer.Clamp(tile.Width, 200, 4000);
+        return new Rect(0, 0, width, PaperRenderer.Clamp(tile.Height, width * .55, width * 1.5));
     }
 
     internal static BitmapSource DrawPageThumbnail(NoteContent content, double pixelWidth)
     {
         var paper = ReadPaper(content);
-        var tile = MakeSheets(paper, content.Print ?? new PagePrintSettings(), new Size(content.Width, content.Height)).Tile;
-        double width = PaperRenderer.Clamp(tile.Width, 200, 4000), height = PaperRenderer.Clamp(tile.Height, width * .55, width * 1.5);
+        var region = ThumbnailRegion(content);
+        double width = region.Width, height = region.Height;
         double scale = pixelWidth / Math.Max(width, height / 1.32);
-        var region = new Rect(0, 0, width, height);
         // Hairline rules vanish at this size, so they are drawn a little stronger.
         paper.Thickness = Math.Max(2.2, paper.Thickness);
         var visual = new DrawingVisual();
@@ -262,7 +311,7 @@ internal sealed partial class Noteleaf
 
     private void ToggleLibrary()
     {
-        if (libraryOpen) CloseLibrary();
+        if (libraryOpen) ReturnFromLibrary();
         else ShowLibrary(libraryFilter, null);
     }
 
@@ -288,7 +337,9 @@ internal sealed partial class Noteleaf
         RefreshLibrary();
         libraryButton.Background = AccentLight;
         if (!opening) return;
-        Reveal(library, 12, Ui.Page);
+        FlyToLibrary();
+        Animate(library, OpacityProperty, 0, 1, Ui.Quick);
+        Cascade(libraryPages);
         if (IsLoaded) librarySearch.Focus();
     }
 
@@ -312,7 +363,7 @@ internal sealed partial class Noteleaf
             grid.RowDefinitions.Add(new RowDefinition { Height = height });
 
         var top = new DockPanel { Margin = new Thickness(24, 16, 18, 14) };
-        var close = DockButton(CloseIcon, "Close library (Esc)", CloseLibrary);
+        var close = DockButton(CloseIcon, "Close library (Esc)", ReturnFromLibrary);
         close.Width = close.Height = Ui.ControlHeight;
         close.Margin = new Thickness(8, 0, 0, 0);
         DockPanel.SetDock(close, Dock.Right);
@@ -331,7 +382,8 @@ internal sealed partial class Noteleaf
         top.Children.Add(libraryTitle);
         Place(grid, top, 0);
 
-        libraryCovers.Margin = new Thickness(18, 0, 18, 0);
+        // Room above for a cover that grows
+        libraryCovers.Margin = new Thickness(6, 9, 18, 0);
         Place(grid, new ScrollViewer { Content = libraryCovers, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
             VerticalScrollBarVisibility = ScrollBarVisibility.Disabled, Focusable = false }, 1);
 
@@ -340,7 +392,7 @@ internal sealed partial class Noteleaf
         {
             book.LibraryAsList = index == 1;
             RefreshLibrary();
-            Reveal(libraryPages, 6, Ui.Page);
+            Cascade(libraryPages);
             ScheduleSave();
         }) { Width = 116 };
         DockPanel.SetDock(libraryViews, Dock.Right);
@@ -357,7 +409,7 @@ internal sealed partial class Noteleaf
         {
             libraryFilter = LibraryFilterNames[index];
             RefreshLibrary();
-            Reveal(libraryPages, 6, Ui.Page);
+            Cascade(libraryPages);
         }) { Width = 252, HorizontalAlignment = HorizontalAlignment.Left };
         bar.Children.Add(libraryFilters);
         Place(grid, bar, 2);
@@ -447,9 +499,9 @@ internal sealed partial class Noteleaf
             if (section == null) { AddLibrarySection(); return; }
             librarySection = selected ? null : section;
             RefreshLibrary();
-            Reveal(libraryPages, 6, Ui.Page);
+            Cascade(libraryPages);
         });
-        tile.Width = 96;
+        tile.Width = 108;
         tile.Height = 136;
         tile.Padding = new Thickness(0);
         tile.Tag = section;
@@ -457,7 +509,7 @@ internal sealed partial class Noteleaf
         tile.Background = selected ? AccentLight : Brushes.Transparent;
         tile.Template = ButtonTemplate(radius: Ui.RadiusCard);
         System.Windows.Automation.AutomationProperties.SetItemStatus(tile, selected ? "Selected" : "");
-        var stack = new StackPanel { Width = 90 };
+        var stack = new StackPanel { Width = 104 };
         if (section == null)
             stack.Children.Add(new Grid { Width = 68, Height = 88, Children = {
                 new System.Windows.Shapes.Rectangle { RadiusX = 6, RadiusY = 6, Stroke = ScrollThumb, StrokeThickness = 1.2, StrokeDashArray = new DoubleCollection(new[] { 3.0, 3.0 }) },
@@ -467,7 +519,7 @@ internal sealed partial class Noteleaf
             stack.Children.Add(new NotebookCover(this, section) { Width = 68, Height = 88 });
             tile.PreviewMouseRightButtonUp += delegate(object sender, MouseButtonEventArgs e) { e.Handled = true; ShowSectionOptions(tile, section); };
         }
-        var title = Label(section == null ? "New section" : section.Title, Ui.Small, section == null ? Muted : Ink, FontWeights.SemiBold, new Thickness(3, 7, 3, 0));
+        var title = Label(section == null ? "New section" : section.Title, Ui.Small, section == null ? Muted : Ink, FontWeights.SemiBold, new Thickness(1, 7, 1, 0));
         title.HorizontalAlignment = HorizontalAlignment.Center;
         title.TextTrimming = TextTrimming.CharacterEllipsis;
         stack.Children.Add(title);
@@ -477,7 +529,8 @@ internal sealed partial class Noteleaf
             stack.Children.Add(count);
         }
         tile.Content = stack;
-        LiftOnHover(tile);
+        Swell.Content(tile, .1, 3);
+        Swell.Choose(tile, selected);
         return tile;
     }
 
@@ -504,7 +557,7 @@ internal sealed partial class Noteleaf
 
     private Button LibraryItem(Note page)
     {
-        var button = MakeButton(null, null, DisplayTitle(page), delegate { OpenNote(page); });
+        var button = MakeButton(null, null, DisplayTitle(page), delegate { OpenFromLibrary(page); });
         button.ToolTip = null;
         button.Tag = page;
         button.Template = ButtonTemplate(radius: Ui.RadiusCard);
@@ -536,7 +589,8 @@ internal sealed partial class Noteleaf
     private Button LibraryCard(Note page)
     {
         var card = LibraryItem(page);
-        LiftOnHover(card);
+        Swell.Content(card, .05);
+        Swell.Choose(card, page == current);
         card.Width = 136;
         card.Height = 218;
         card.Padding = new Thickness(6);
@@ -594,6 +648,7 @@ internal sealed partial class Noteleaf
         title.TextTrimming = TextTrimming.CharacterEllipsis;
         row.Children.Add(title);
         button.Content = row;
+        SwellRow(button, thumb, title, 54, 0);
         return button;
     }
 
@@ -679,8 +734,8 @@ internal sealed partial class Noteleaf
         }
         var shift = MotionTransform<TranslateTransform>(libraryCarried);
         var offset = at - libraryGrab - (Point)VisualTreeHelper.GetOffset(libraryCarried);
-        shift.BeginAnimation(TranslateTransform.XProperty, null);
-        shift.BeginAnimation(TranslateTransform.YProperty, null);
+        NoteleafMotion.Mover.Stop(shift, TranslateTransform.XProperty);
+        NoteleafMotion.Mover.Stop(shift, TranslateTransform.YProperty);
         shift.X = offset.X;
         shift.Y = offset.Y;
     }

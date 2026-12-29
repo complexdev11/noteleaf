@@ -100,10 +100,12 @@ internal sealed partial class Noteleaf
         WindowChrome.SetWindowChrome(this, new WindowChrome
         {
             CaptionHeight = Ui.TitleRow, ResizeBorderThickness = new Thickness(6),
-            GlassFrameThickness = new Thickness(0), CornerRadius = new CornerRadius(0),
+            // One line of Windows' own frame is enough for it to draw the window's shadow.
+            GlassFrameThickness = new Thickness(0, 0, 0, 1), CornerRadius = new CornerRadius(0),
             UseAeroCaptionButtons = false
         });
         SourceInitialized += delegate { ((HwndSource)PresentationSource.FromVisual(this)).AddHook(LimitMaximizedWindow); };
+        Loaded += delegate { ((HwndSource)PresentationSource.FromVisual(this)).AddHook(OfferSnapLayouts); };
         var resources = Application.Current.Resources;
         if (resources[typeof(ToolTip)] == null) resources[typeof(ToolTip)] = ToolTipStyle();
         InstallThemedControls(resources);
@@ -131,8 +133,71 @@ internal sealed partial class Noteleaf
         var limits = (WindowSizeLimits)Marshal.PtrToStructure(lParam, typeof(WindowSizeLimits));
         limits.MaxPosition = new WindowPoint { X = area.Left - monitor.Bounds.Left, Y = area.Top - monitor.Bounds.Top };
         limits.MaxSize = new WindowPoint { X = area.Width, Y = area.Height };
+        // Answering this message replaces Windows' own limits, so the smallest size has to be given here too.
+        var source = HwndSource.FromHwnd(handle);
+        var window = source == null ? null : source.RootVisual as Window;
+        if (window != null)
+        {
+            var scale = source.CompositionTarget.TransformToDevice;
+            limits.MinTrackSize = new WindowPoint { X = (int)Math.Ceiling(window.MinWidth * scale.M11), Y = (int)Math.Ceiling(window.MinHeight * scale.M22) };
+        }
         Marshal.StructureToPtr(limits, lParam, false);
         handled = true;
+        return IntPtr.Zero;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct PointerWatch { public int Size, Flags; public IntPtr Window; public int HoverTime; }
+
+    [DllImport("user32.dll")] private static extern bool TrackMouseEvent(ref PointerWatch watch);
+
+    private Button maximizeButton;
+    private bool maximizePressed;
+
+    // Windows shows its snap layouts over a maximize button it recognizes, and then sends the button's mouse messages here.
+    private IntPtr OfferSnapLayouts(IntPtr handle, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        const int hitTest = 0x84, move = 0xA0, down = 0xA1, up = 0xA2, doubleDown = 0xA3, leave = 0x2A2, maximize = 9;
+        if (message == hitTest)
+        {
+            if (maximizeButton == null || !maximizeButton.IsVisible || ResizeMode == ResizeMode.NoResize) return IntPtr.Zero;
+            int packed = unchecked((int)lParam.ToInt64());
+            var at = maximizeButton.PointFromScreen(new Point((short)(packed & 0xffff), (short)(packed >> 16)));
+            // The top edge still resizes the window.
+            if (at.X < 0 || at.X >= maximizeButton.ActualWidth || at.Y < (WindowState == WindowState.Maximized ? 0 : 6) || at.Y >= maximizeButton.ActualHeight) return IntPtr.Zero;
+            handled = true;
+            return new IntPtr(maximize);
+        }
+        if (message == move)
+        {
+            bool over = wParam.ToInt32() == maximize;
+            maximizeButton.Background = over ? HoverFill : Brushes.Transparent;
+            if (over) Swell.Point(maximizeButton);
+            else Swell.Leave(maximizeButton);
+            if (over)
+            {
+                var watch = new PointerWatch { Size = Marshal.SizeOf(typeof(PointerWatch)), Flags = 0x12, Window = handle };
+                TrackMouseEvent(ref watch);
+            }
+        }
+        else if (message == leave)
+        {
+            maximizeButton.Background = Brushes.Transparent;
+            Swell.Leave(maximizeButton);
+            maximizePressed = false;
+        }
+        else if ((message == down || message == doubleDown) && wParam.ToInt32() == maximize)
+        {
+            maximizePressed = handled = true;
+            maximizeButton.Background = PressFill;
+        }
+        else if (message == up && wParam.ToInt32() == maximize)
+        {
+            handled = true;
+            maximizeButton.Background = Brushes.Transparent;
+            if (maximizePressed) maximizeButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+            maximizePressed = false;
+        }
         return IntPtr.Zero;
     }
 
@@ -140,7 +205,7 @@ internal sealed partial class Noteleaf
     {
         const string markup = @"
 <Style xmlns=""http://schemas.microsoft.com/winfx/2006/xaml/presentation""
-       xmlns:x=""http://schemas.microsoft.com/winfx/2006/xaml"" TargetType=""ScrollBar"">
+       xmlns:x=""http://schemas.microsoft.com/winfx/2006/xaml"" xmlns:m=""clr-namespace:NoteleafMotion;assembly=Noteleaf"" TargetType=""ScrollBar"">
   <Setter Property=""Width"" Value=""12"" />
   <Setter Property=""Background"" Value=""Transparent"" />
   <Setter Property=""Template"">
@@ -157,10 +222,10 @@ internal sealed partial class Noteleaf
               <Thumb x:Name=""Handle"" Margin=""2,2,3,2"" Background=""{DynamicResource NoteleafScrollThumb}"">
                 <Thumb.Template>
                   <ControlTemplate TargetType=""Thumb"">
-                    <Border x:Name=""Pill"" Background=""{TemplateBinding Background}"" CornerRadius=""4"" Opacity="".74""/>
+                    <Border x:Name=""Pill"" Background=""{TemplateBinding Background}"" CornerRadius=""4"" m:Feel.Shown="".6""/>
                     <ControlTemplate.Triggers>
-                      <Trigger Property=""IsMouseOver"" Value=""True""><Setter TargetName=""Pill"" Property=""Opacity"" Value=""1""/></Trigger>
-                      <Trigger Property=""IsDragging"" Value=""True""><Setter TargetName=""Pill"" Property=""Opacity"" Value=""1""/></Trigger>
+                      <Trigger Property=""IsMouseOver"" Value=""True""><Setter TargetName=""Pill"" Property=""m:Feel.Shown"" Value=""1""/></Trigger>
+                      <Trigger Property=""IsDragging"" Value=""True""><Setter TargetName=""Pill"" Property=""m:Feel.Shown"" Value=""1""/></Trigger>
                     </ControlTemplate.Triggers>
                   </ControlTemplate>
                 </Thumb.Template>
@@ -203,6 +268,7 @@ internal sealed partial class Noteleaf
             if (WindowState == WindowState.Maximized) SystemCommands.RestoreWindow(this);
             else SystemCommands.MaximizeWindow(this);
         });
+        maximizeButton = maximize;
         StateChanged += delegate
         {
             maximize.Content = IconGlyph(WindowState == WindowState.Maximized
@@ -302,6 +368,7 @@ internal sealed partial class Noteleaf
     {
         var frame = RoundedSurface(8);
         frame.SetValue(Border.PaddingProperty, new Thickness(9, 5, 9, 5));
+        frame.SetValue(NoteleafMotion.Feel.EnterProperty, 3.0);
         var content = new FrameworkElementFactory(typeof(ContentPresenter));
         content.SetValue(ContentPresenter.ContentProperty, new TemplateBindingExtension(ContentControl.ContentProperty));
         frame.AppendChild(content);
@@ -327,6 +394,7 @@ internal sealed partial class Noteleaf
     {
         var frame = RoundedSurface(Ui.RadiusCard);
         frame.SetValue(Border.PaddingProperty, new Thickness(5));
+        frame.SetValue(NoteleafMotion.Feel.EnterProperty, -4.0);
         var list = new FrameworkElementFactory(typeof(ItemsPresenter));
         frame.AppendChild(list);
         var menu = new ContextMenu { HasDropShadow = true, FontFamily = WorkspaceFont, Foreground = Ink,

@@ -176,7 +176,9 @@ internal sealed partial class Noteleaf
             row.Template = ButtonTemplate(radius: Ui.RadiusSmall);
             row.HorizontalContentAlignment = HorizontalAlignment.Stretch;
             row.FontWeight = FontWeights.Normal;
-            row.Content = Face(song);
+            var face = Face(song);
+            row.Content = face;
+            SwellRow(row, (FrameworkElement)face.Children[0], (FrameworkElement)face.Children[face.Children.Count - 1], 46, 0);
             row.ToolTip = song.Title + "\n" + song.Artist + "\nClick to play it now";
             row.Click += delegate
             {

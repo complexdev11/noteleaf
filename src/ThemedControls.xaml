@@ -1,5 +1,6 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:m="clr-namespace:NoteleafMotion;assembly=Noteleaf">
   <Style TargetType="{x:Type TextBox}">
     <Setter Property="Foreground" Value="{DynamicResource NoteleafText}" />
     <Setter Property="Background" Value="{DynamicResource NoteleafSurface}" />
@@ -17,11 +18,11 @@
                     BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8">
               <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
             </Border>
-            <Border x:Name="Ring" IsHitTestVisible="False" CornerRadius="8" BorderThickness="2" BorderBrush="{DynamicResource NoteleafFocus}" Opacity="0" />
+            <Border x:Name="Ring" IsHitTestVisible="False" CornerRadius="8" BorderThickness="2" BorderBrush="{DynamicResource NoteleafFocus}" m:Feel.Shown="0" />
           </Grid>
           <ControlTemplate.Triggers>
             <Trigger Property="IsKeyboardFocusWithin" Value="True">
-              <Setter TargetName="Ring" Property="Opacity" Value=".8" />
+              <Setter TargetName="Ring" Property="m:Feel.Shown" Value=".8" />
             </Trigger>
             <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Shell" Property="Opacity" Value=".45" /></Trigger>
           </ControlTemplate.Triggers>
@@ -43,22 +44,28 @@
         <ControlTemplate TargetType="CheckBox">
           <DockPanel x:Name="Row" Background="Transparent">
             <Grid DockPanel.Dock="Right" Width="38" Height="24" VerticalAlignment="Center">
-              <Border x:Name="Ring" CornerRadius="12" BorderThickness="2" BorderBrush="{DynamicResource NoteleafFocus}" Opacity="0" />
-              <Border x:Name="Track" Width="34" Height="20" CornerRadius="10" Background="{DynamicResource NoteleafScrollThumb}">
-                <Border x:Name="Knob" Width="16" Height="16" Margin="2" CornerRadius="8" HorizontalAlignment="Left"
-                        Background="{DynamicResource NoteleafKnob}" BorderBrush="{DynamicResource NoteleafHairline}" BorderThickness="1" />
-              </Border>
+              <Border x:Name="Ring" CornerRadius="12" BorderThickness="2" BorderBrush="{DynamicResource NoteleafFocus}" m:Feel.Shown="0" />
+              <Border Width="34" Height="20" CornerRadius="10" Background="{DynamicResource NoteleafScrollThumb}" />
+              <Border x:Name="On" Width="34" Height="20" CornerRadius="10" Background="{DynamicResource NoteleafAccent}" m:Feel.Shown="0" />
+              <Border x:Name="Over" Width="34" Height="20" CornerRadius="10" Background="{DynamicResource NoteleafHover}" m:Feel.Shown="0" />
+              <Grid x:Name="Knob" Width="16" Height="16" Margin="4,0,0,0" HorizontalAlignment="Left" m:Feel.Slide="0">
+                <Grid x:Name="KnobFace" m:Feel.Zoom="1">
+                  <Ellipse Fill="{DynamicResource NoteleafKnob}" Stroke="{DynamicResource NoteleafHairline}" StrokeThickness="1" />
+                  <Ellipse x:Name="KnobOn" Fill="{DynamicResource NoteleafOnAccent}" m:Feel.Shown="0" />
+                </Grid>
+              </Grid>
             </Grid>
             <ContentPresenter Margin="0,0,10,0" VerticalAlignment="Center" RecognizesAccessKey="True" />
           </DockPanel>
           <ControlTemplate.Triggers>
             <Trigger Property="IsChecked" Value="True">
-              <Setter TargetName="Track" Property="Background" Value="{DynamicResource NoteleafAccent}" />
-              <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right" />
-              <Setter TargetName="Knob" Property="Background" Value="{DynamicResource NoteleafOnAccent}" />
+              <Setter TargetName="On" Property="m:Feel.Shown" Value="1" />
+              <Setter TargetName="KnobOn" Property="m:Feel.Shown" Value="1" />
+              <Setter TargetName="Knob" Property="m:Feel.Slide" Value="14" />
             </Trigger>
-            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Ring" Property="Opacity" Value="1" /></Trigger>
-            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Track" Property="Opacity" Value=".88" /></Trigger>
+            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Ring" Property="m:Feel.Shown" Value="1" /></Trigger>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Over" Property="m:Feel.Shown" Value="1" /></Trigger>
+            <Trigger Property="IsPressed" Value="True"><Setter TargetName="KnobFace" Property="m:Feel.Zoom" Value=".86" /></Trigger>
             <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Row" Property="Opacity" Value=".45" /></Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
@@ -105,13 +112,13 @@
                   <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"
                           CornerRadius="8">
                     <Grid>
-                      <Border x:Name="Hover" CornerRadius="7" Background="{DynamicResource NoteleafHover}" Opacity="0" />
+                      <Border x:Name="Hover" CornerRadius="7" Background="{DynamicResource NoteleafHover}" m:Feel.Shown="0" />
                       <Path Data="M1,4 L4,1 L7,4 M1,8 L4,11 L7,8" Stroke="{DynamicResource NoteleafMuted}" StrokeThickness="1.4" HorizontalAlignment="Right"
                             StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Margin="0,0,10,0" VerticalAlignment="Center" />
                     </Grid>
                   </Border>
                   <ControlTemplate.Triggers>
-                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Hover" Property="Opacity" Value="1" /></Trigger>
+                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Hover" Property="m:Feel.Shown" Value="1" /></Trigger>
                   </ControlTemplate.Triggers>
                 </ControlTemplate>
               </ToggleButton.Template>
@@ -119,10 +126,10 @@
             <ContentPresenter Margin="10,0,25,0" VerticalAlignment="Center" IsHitTestVisible="False"
                               Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
                               ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}" />
-            <Border x:Name="FocusRing" IsHitTestVisible="False" BorderThickness="2" BorderBrush="{DynamicResource NoteleafFocus}" CornerRadius="8" Opacity="0"/>
+            <Border x:Name="FocusRing" IsHitTestVisible="False" BorderThickness="2" BorderBrush="{DynamicResource NoteleafFocus}" CornerRadius="8" m:Feel.Shown="0"/>
             <Popup x:Name="PART_Popup" Placement="Bottom" AllowsTransparency="True" Focusable="False"
                    IsOpen="{TemplateBinding IsDropDownOpen}" PopupAnimation="{DynamicResource NoteleafPopupAnimation}" VerticalOffset="2">
-              <Border Background="{DynamicResource NoteleafSurface}" BorderBrush="{DynamicResource NoteleafLine}" Margin="0,0,10,12"
+              <Border Background="{DynamicResource NoteleafSurface}" BorderBrush="{DynamicResource NoteleafLine}" Margin="0,0,10,12" m:Feel.Enter="-6"
                       BorderThickness="1" CornerRadius="10" Padding="4" MinWidth="{Binding ActualWidth, ElementName=Root}">
                 <Border.Effect><DropShadowEffect BlurRadius="14" ShadowDepth="2" Direction="270" Opacity=".16" /></Border.Effect>
                 <ScrollViewer MaxHeight="{TemplateBinding MaxDropDownHeight}" VerticalScrollBarVisibility="Auto" CanContentScroll="False">
@@ -132,7 +139,7 @@
             </Popup>
           </Grid>
           <ControlTemplate.Triggers>
-            <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="FocusRing" Property="Opacity" Value=".8"/></Trigger>
+            <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="FocusRing" Property="m:Feel.Shown" Value=".8"/></Trigger>
             <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Root" Property="Opacity" Value=".45"/></Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
@@ -169,14 +176,14 @@
                   <Thumb.Template>
                     <ControlTemplate TargetType="Thumb">
                       <Grid Background="Transparent">
-                        <Ellipse x:Name="Halo" Fill="{DynamicResource NoteleafFocus}" Opacity="0" Margin="-3"/>
-                        <Ellipse Margin="1" Fill="{DynamicResource NoteleafKnob}" Stroke="{DynamicResource NoteleafScrollThumb}" StrokeThickness="1"/>
+                        <Ellipse x:Name="Halo" Fill="{DynamicResource NoteleafFocus}" m:Feel.Shown="0" Margin="-4"/>
+                        <Ellipse x:Name="Face" m:Feel.Zoom="1" Margin="1" Fill="{DynamicResource NoteleafKnob}" Stroke="{DynamicResource NoteleafScrollThumb}" StrokeThickness="1"/>
                       </Grid>
                       <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Halo" Property="Opacity" Value=".16"/></Trigger>
-                        <Trigger Property="IsDragging" Value="True"><Setter TargetName="Halo" Property="Opacity" Value=".3"/></Trigger>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Halo" Property="m:Feel.Shown" Value=".16"/></Trigger>
+                        <Trigger Property="IsDragging" Value="True"><Setter TargetName="Halo" Property="m:Feel.Shown" Value=".26"/><Setter TargetName="Face" Property="m:Feel.Zoom" Value="1.14"/></Trigger>
                         <DataTrigger Binding="{Binding IsKeyboardFocused, RelativeSource={RelativeSource AncestorType=Slider}}" Value="True">
-                          <Setter TargetName="Halo" Property="Opacity" Value=".45"/>
+                          <Setter TargetName="Halo" Property="m:Feel.Shown" Value=".45"/>
                         </DataTrigger>
                       </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -184,7 +191,7 @@
                 </Thumb>
               </Track.Thumb>
               <Track.IncreaseRepeatButton>
-                <RepeatButton Style="{StaticResource NoteleafSliderRepeat}" Background="{DynamicResource NoteleafWell}" Command="Slider.IncreaseLarge"/>
+                <RepeatButton Style="{StaticResource NoteleafSliderRepeat}" Background="{DynamicResource NoteleafLine}" Command="Slider.IncreaseLarge"/>
               </Track.IncreaseRepeatButton>
             </Track>
           </Grid>

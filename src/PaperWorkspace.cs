@@ -589,7 +589,8 @@ internal sealed partial class Noteleaf
     private static void AddMarginField(Panel host, string label, double value, Action<double> set,
         Action refresh, List<Func<bool>> fields)
     {
-        var column = new StackPanel { Margin = new Thickness(0, 0, 6, 0) };
+        // The right column ends where the boxes above and below end.
+        var column = new StackPanel { Margin = new Thickness(0, 0, host.Children.Count % 2 == 0 ? 6 : 0, 0) };
         host.Children.Add(column);
         var input = Input(column, label, MillimetersText(value));
         fields.Add(delegate

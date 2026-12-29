@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using NoteleafMotion;
 using System.Windows.Threading;
 
 // What the pen's side button does on the page. The names are saved, so add new ones at the end and never rename them.
@@ -20,6 +21,10 @@ internal sealed partial class Noteleaf
 
     private sealed class RingChoice
     {
+        // How far it has grown under the pointer, as in Swell
+        internal Smooth Grown;
+        internal double Goal;
+        internal double Size { get { return Grown.Value; } }
         internal string Name;
         internal bool Selected;
         internal double Angle;
@@ -57,6 +62,33 @@ internal sealed partial class Noteleaf
             return nearest != null && Apart(nearest.Angle, angle) <= Step * .75 ? nearest : null;
         }
 
+        internal void Point(RingChoice pointed)
+        {
+            Hovered = pointed;
+            foreach (var choice in Choices)
+            {
+                double near = pointed == null ? 0 : Math.Max(0, 1 - Apart(choice.Angle, pointed.Angle) / (Step * 1.4));
+                choice.Goal = Math.Max(choice.Selected ? .3 : 0, choice == pointed ? 1 : MotionEnabled ? near : 0);
+                if (!MotionEnabled) choice.Grown.Set(choice.Goal);
+            }
+            if (MotionEnabled) Frames.Run(grow ?? (grow = Grow));
+            InvalidateVisual();
+        }
+
+        private Func<double, bool> grow;
+
+        private bool Grow(double seconds)
+        {
+            bool moving = false;
+            foreach (var choice in Choices)
+            {
+                choice.Grown.Step(choice.Goal, 24, seconds);
+                if (choice.Grown.Rests(choice.Goal)) choice.Grown.Set(choice.Goal); else moving = true;
+            }
+            InvalidateVisual();
+            return moving && IsVisible;
+        }
+
         private static double Apart(double first, double second)
         {
             double turn = Math.Abs(first - second) % 360;
@@ -79,24 +111,26 @@ internal sealed partial class Noteleaf
                 double turn = choice.Angle * Math.PI / 180;
                 var at = center + new Vector(Math.Cos(turn), Math.Sin(turn)) * Orbit;
                 bool hovered = choice == Hovered;
+                double size = choice.Size;
                 if (choice.Color == null)
                 {
                     if (hovered || choice.Selected)
-                        drawing.DrawEllipse(hovered ? PressFill : AccentLight, choice.Selected ? new Pen(AccentBorder, 1.5) : null, at, 20, 20);
+                        drawing.DrawEllipse(hovered ? PressFill : AccentLight, choice.Selected ? new Pen(AccentBorder, 1.5) : null, at, 20 + 2 * size, 20 + 2 * size);
                     if (choice.Tool != null)
                     {
-                        drawing.PushTransform(new MatrixTransform(.85, 0, 0, .85, at.X - 12 * .85, at.Y - 12 * .85));
+                        double zoom = .85 * (1 + .2 * size);
+                        drawing.PushTransform(new MatrixTransform(zoom, 0, 0, zoom, at.X - 12 * zoom, at.Y - 12 * zoom));
                         drawing.DrawGeometry(null, new Pen(hovered || choice.Selected ? AccentText : Muted, 1.7)
                             { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round }, Geometry.Parse(choice.Icon));
                         drawing.Pop();
                         continue;
                     }
-                    drawing.DrawImage(DrawPenNib(choice.Pen, 22, 32).Source, new Rect(at.X - 11, at.Y - 16, 22, 32));
+                    drawing.DrawImage(DrawPenNib(choice.Pen, 22, 32).Source, new Rect(at.X - 11 * (1 + .2 * size), at.Y - 16 * (1 + .2 * size), 22 * (1 + .2 * size), 32 * (1 + .2 * size)));
                     continue;
                 }
                 var ink = (Color)ColorConverter.ConvertFromString(choice.Color);
-                if (choice.Selected) drawing.DrawEllipse(null, new Pen(AccentBorder, 2), at, hovered ? 20 : 17, hovered ? 20 : 17);
-                double radius = hovered ? 16 : 13;
+                if (choice.Selected) drawing.DrawEllipse(null, new Pen(AccentBorder, 2), at, 17 + 4 * size, 17 + 4 * size);
+                double radius = 13 + 4 * size;
                 drawing.DrawEllipse(new SolidColorBrush(ink), new Pen(ScrollThumb, .75), at, radius, radius);
             }
             var shown = Hovered ?? Choices.FirstOrDefault(choice => choice.Color == null && choice.Selected);
@@ -315,7 +349,7 @@ internal sealed partial class Noteleaf
         ringMoved = false;
         ringHeld = held;
         ring.Choices = RingChoices();
-        ring.Hovered = null;
+        ring.Point(null);
         ring.Scale = RingScale;
         double half = ring.Radius, room = 8;
         ringCenter = new Point(Math.Max(half + room, Math.Min(scroller.ActualWidth - half - room, at.X)), Math.Max(half + room, Math.Min(scroller.ActualHeight - half - room, at.Y)));
@@ -352,8 +386,7 @@ internal sealed partial class Noteleaf
     private void HoverOnRing(RingChoice choice)
     {
         if (ring.Hovered == choice) return;
-        ring.Hovered = choice;
-        ring.InvalidateVisual();
+        ring.Point(choice);
     }
 
     private void ChooseOnRing()

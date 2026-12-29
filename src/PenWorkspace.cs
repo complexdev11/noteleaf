@@ -32,8 +32,6 @@ internal sealed partial class Noteleaf
                 if (!imageMoveMode && tool == "Pen" && ActivePreset == pen) ShowPenDetails(button, pen);
                 else ChangePen(book.Tools.Pens.IndexOf(pen));
             };
-            button.MouseEnter += delegate { LiftPens(); };
-            button.MouseLeave += delegate { LiftPens(); };
             Action edit = delegate
             {
                 ChangePen(book.Tools.Pens.IndexOf(pen));
@@ -46,9 +44,11 @@ internal sealed partial class Noteleaf
                 e.Handled = true;
                 edit();
             };
+            Swell.Add(button, delegate(Swell.Part part) { StandPen(button, part); });
             penButtons.Add(pen, button);
         }
-        LayoutToolbar();
+        // Pens that stay slide to their new places when one joins or leaves.
+        SlideChildren(toolbarItems, LayoutToolbar);
     }
 
     private string PenTooltip(PenPreset pen)
@@ -70,7 +70,7 @@ internal sealed partial class Noteleaf
         button.ToolTip = PenTooltip(pen);
         System.Windows.Automation.AutomationProperties.SetName(button, PenTooltip(pen));
         button.Content = DrawPenNib(pen, 28, 62);
-        LiftPens();
+        Swell.Reshape(button);
     }
 
     private void ChangePen(int index)
@@ -167,6 +167,7 @@ internal sealed partial class Noteleaf
             }, ShowPenLibrary);
         });
         add.Background = Accent;
+        add.Template = ButtonTemplate(tactile: true);
         add.Foreground = OnAccent;
         add.Height = Ui.ControlHeight;
         add.Margin = new Thickness(2, 0, 2, 0);
@@ -247,6 +248,7 @@ internal sealed partial class Noteleaf
         labels.Children.Add(caption);
         row.Children.Add(labels);
         button.Content = row;
+        SwellRow(button, icon, labels, 48, 0);
         return button;
     }
 
@@ -269,10 +271,14 @@ internal sealed partial class Noteleaf
     private static Brush Barrel(Color color)
     {
         var brush = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(1, 0) };
-        brush.GradientStops.Add(new GradientStop(AppearanceMath.Mix(color, Colors.Black, .16), 0));
-        brush.GradientStops.Add(new GradientStop(AppearanceMath.Mix(color, Colors.White, .34), .3));
-        brush.GradientStops.Add(new GradientStop(color, .55));
-        brush.GradientStops.Add(new GradientStop(AppearanceMath.Mix(color, Colors.Black, .24), 1));
+        // Light from the upper left: a narrow bright band, a core shadow, and a little light back from the desk at the far edge.
+        brush.GradientStops.Add(new GradientStop(AppearanceMath.Mix(color, Colors.Black, .22), 0));
+        brush.GradientStops.Add(new GradientStop(AppearanceMath.Mix(color, Colors.White, .1), .14));
+        brush.GradientStops.Add(new GradientStop(AppearanceMath.Mix(color, Colors.White, .52), .27));
+        brush.GradientStops.Add(new GradientStop(AppearanceMath.Mix(color, Colors.White, .14), .38));
+        brush.GradientStops.Add(new GradientStop(color, .56));
+        brush.GradientStops.Add(new GradientStop(AppearanceMath.Mix(color, Colors.Black, .3), .87));
+        brush.GradientStops.Add(new GradientStop(AppearanceMath.Mix(color, Colors.Black, .16), 1));
         return brush;
     }
 
@@ -282,7 +288,7 @@ internal sealed partial class Noteleaf
         color.A = 255;
         Brush pigment = new SolidColorBrush(color), glossy = Barrel(color);
         Color white = Color.FromRgb(240, 241, 243), metal = Color.FromRgb(176, 182, 190), dark = Color.FromRgb(58, 62, 69), wood = Color.FromRgb(222, 184, 135);
-        var edge = new Pen(new SolidColorBrush(Color.FromArgb(120, 104, 110, 119)), .8);
+        var edge = new Pen(new SolidColorBrush(Color.FromArgb(132, 78, 84, 94)), .6);
         var group = new DrawingGroup();
         using (var draw = group.Open())
         {
@@ -451,9 +457,14 @@ internal sealed partial class Noteleaf
         string[] sections = { "Ink", "Dynamics", "Advanced" };
         Action<int> select = index =>
         {
+            int direction = Math.Sign(index - initialTab);
             initialTab = index;
-            inspector.Content = pages[index];
-            inspector.ScrollToTop();
+            ResizeSmoothly(inspector, delegate
+            {
+                inspector.Content = pages[index];
+                inspector.ScrollToTop();
+            });
+            SlideIn(pages[index], direction);
         };
         panel.Children.Add(new Segmented("Pen settings", sections, initialTab, select) { Margin = new Thickness(2, 0, 2, 2) });
         panel.Children.Add(inspector);
@@ -593,6 +604,7 @@ internal sealed partial class Noteleaf
         select(initialTab);
         refresh();
         ShowPopover(anchor, panel);
+        if (popover != null) DrawAlong(sample);
     }
 
     private static double[] ThicknessPresets(PenKind kind)

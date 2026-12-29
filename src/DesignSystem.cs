@@ -15,7 +15,7 @@ internal static class Ui
     internal const double RadiusSmall = 6, RadiusControl = 8, RadiusCard = 10, RadiusPanel = 14;
     internal const double ControlCompact = 26, ControlHeight = 30, ControlLarge = 34;
     internal const double TitleRow = 44, ToolbarRow = 62, FooterRow = 30, Sidebar = 232;
-    internal const int Micro = 110, Quick = 160, Popover = 190, Page = 220, Layout = 240, Glide = 320, Snap = 360;
+    internal const int Micro = 110, Quick = 160, Popover = 190, Page = 220, Layout = 240, Glide = 320, Snap = 360, Flight = 360;
 }
 
 internal sealed partial class Noteleaf
@@ -96,13 +96,14 @@ internal sealed partial class Noteleaf
                 button.FontSize = Ui.Small;
                 button.Padding = new Thickness(4, 0, 4, 0);
                 button.Template = ButtonTemplate(radius: Ui.RadiusSmall);
+                Swell.Content(button, .07);
                 items.Add(button);
                 row.Children.Add(button);
             }
             lane.SizeChanged += delegate
             {
                 indicator.Width = lane.ActualWidth / items.Count;
-                slide.BeginAnimation(TranslateTransform.XProperty, null);
+                NoteleafMotion.Mover.Stop(slide, TranslateTransform.XProperty);
                 slide.X = Index * indicator.Width;
             };
             Mark();
@@ -123,6 +124,7 @@ internal sealed partial class Noteleaf
             for (int i = 0; i < items.Count; i++)
             {
                 items[i].Foreground = i == Index ? Ink : Muted;
+                Swell.Choose(items[i], i == Index);
                 System.Windows.Automation.AutomationProperties.SetItemStatus(items[i], i == Index ? "Selected" : "");
             }
         }
@@ -137,6 +139,7 @@ internal sealed partial class Noteleaf
         face.Children.Add(new System.Windows.Shapes.Ellipse { Stroke = AccentBorder, StrokeThickness = 2 });
         face.Children.Add(new System.Windows.Shapes.Ellipse { Width = 18, Height = 18, Fill = new SolidColorBrush(color), Stroke = ScrollThumb, StrokeThickness = .75 });
         button.Content = face;
+        Swell.Content(button, .2);
         MarkSwatch(button, selected);
         return button;
     }
@@ -145,7 +148,13 @@ internal sealed partial class Noteleaf
     {
         var ring = ((Grid)button.Content).Children[0];
         double target = selected ? 1 : 0;
-        if ((double)ring.GetAnimationBaseValue(OpacityProperty) != target) Animate(ring, OpacityProperty, ring.Opacity, target, Ui.Quick);
+        if ((double)ring.GetAnimationBaseValue(OpacityProperty) != target)
+        {
+            NoteleafMotion.Feel.SetShown(ring, target);
+            // The ring closes around the color when it is chosen and lets go of it again.
+            NoteleafMotion.Feel.SetZoom(ring, selected ? 1 : 1.22);
+        }
+        Swell.Choose(button, selected);
         System.Windows.Automation.AutomationProperties.SetItemStatus(button, selected ? "Selected" : "");
     }
 
@@ -317,16 +326,9 @@ internal sealed partial class Noteleaf
         button.Height = Ui.ControlHeight;
         button.Background = ButtonFill;
         button.Foreground = Ink;
+        button.Template = ButtonTemplate(tactile: true);
         button.Padding = new Thickness(12, 0, 12, 0);
         return button;
-    }
-
-    private static void MoveSwitchKnob(object sender, RoutedEventArgs e)
-    {
-        var toggle = (CheckBox)sender;
-        var knob = toggle.Template == null ? null : toggle.Template.FindName("Knob", toggle) as FrameworkElement;
-        if (knob == null) return;
-        Animate(MotionTransform<TranslateTransform>(knob), TranslateTransform.XProperty, toggle.IsChecked == true ? -14 : 14, 0, Ui.Glide, Glide);
     }
 
     // Records where children are, applies a change, then lets each one travel from its old place.
@@ -350,8 +352,8 @@ internal sealed partial class Noteleaf
     {
         var shift = element.RenderTransform as TranslateTransform;
         if (shift == null || shift.IsFrozen) return;
-        shift.BeginAnimation(TranslateTransform.XProperty, null);
-        shift.BeginAnimation(TranslateTransform.YProperty, null);
+        NoteleafMotion.Mover.Stop(shift, TranslateTransform.XProperty);
+        NoteleafMotion.Mover.Stop(shift, TranslateTransform.YProperty);
         shift.X = shift.Y = 0;
     }
 
@@ -463,8 +465,8 @@ internal sealed partial class Noteleaf
         {
             var travel = at - start;
             var carried = MotionTransform<TranslateTransform>(items[from]);
-            carried.BeginAnimation(TranslateTransform.XProperty, null);
-            carried.BeginAnimation(TranslateTransform.YProperty, null);
+            NoteleafMotion.Mover.Stop(carried, TranslateTransform.XProperty);
+            NoteleafMotion.Mover.Stop(carried, TranslateTransform.YProperty);
             bool away = Elsewhere != null && Elsewhere(items[from].Tag, at, false);
             carried.X = horizontal ? travel.X : away ? 8 : 0;
             carried.Y = horizontal ? 0 : travel.Y;

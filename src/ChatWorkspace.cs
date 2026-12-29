@@ -170,6 +170,7 @@ internal sealed partial class Noteleaf
         });
         askSend = QuietButton("Send", null, SendAsk);
         askSend.Background = Accent;
+        askSend.Template = ButtonTemplate(tactile: true);
         askSend.Foreground = OnAccent;
         askSend.Margin = new Thickness(6, 0, 0, 0);
         var foot = new DockPanel { Margin = new Thickness(0, 0, 2, 2) };
@@ -471,6 +472,7 @@ internal sealed partial class Noteleaf
                 row.Children.Add(Label("Use this image?", Ui.Body, Ink, FontWeights.Normal, new Thickness(9, 0, 8, 0)));
                 var keep = SelectionButton(TickIcon, "Replace the image", KeepChatImage);
                 keep.Background = Accent;
+                keep.Template = ButtonTemplate(tactile: true);
                 keep.Foreground = OnAccent;
                 keep.Margin = new Thickness(0, 0, 4, 0);
                 row.Children.Add(keep);

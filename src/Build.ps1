@@ -30,7 +30,7 @@ try {
         '.\Appearance.cs', '.\PaperAppearance.cs', '.\PaperTemplates.cs', '.\PaperWorkspace.cs', '.\PaperVerification.cs'
         '.\CanvasNavigation.cs', '.\NavigationVerification.cs'
         '.\ToolbarOrder.cs', '.\QuickCanvasTools.cs', '.\QuickToolVerification.cs'
-        '.\Motion.cs', '.\Glider.cs', '.\PanelVerification.cs', '.\WorkspaceTools.cs', '.\WorkspaceToolVerification.cs', '.\MotionVerification.cs'
+        '.\MotionEngine.cs', '.\Motion.cs', '.\Glider.cs', '.\Transitions.cs', '.\Swell.cs', '.\PanelVerification.cs', '.\WorkspaceTools.cs', '.\WorkspaceToolVerification.cs', '.\MotionVerification.cs'
         '.\CanvasClipboard.cs', '.\ClipboardVerification.cs'
         '.\ExportSurfaces.cs', '.\ExportWorkspace.cs', '.\StorageVerification.cs'
         '.\PageObjects.cs', '.\SelectionWorkspace.cs', '.\GestureWorkspace.cs', '.\GestureRecognition.cs', '.\ObjectVerification.cs'

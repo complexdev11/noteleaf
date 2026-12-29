@@ -72,7 +72,7 @@ Ask your own ChatGPT or Claude chat about the page you are working on. Each sect
 
 ## Get started
 
-1. Download `Noteleaf-5.10.1.exe` from [the latest release](../../releases/latest) and open it.
+1. Download `Noteleaf-5.13.exe` from [the latest release](../../releases/latest) and open it.
 2. Windows may show **"Windows protected your PC"**, because the app is new and not signed. If you downloaded it from this page, choose **More info**, then **Run anyway**. You can also [build it yourself](#build-it-yourself).
 3. Press **Win+Shift+S** to snip a problem, then **Ctrl+V** in Noteleaf.
 4. Pick a pen and write.

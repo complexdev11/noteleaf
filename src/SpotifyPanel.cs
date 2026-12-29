@@ -59,6 +59,7 @@ internal sealed partial class Noteleaf
             open.Template = ButtonTemplate(radius: Ui.RadiusControl);
             open.HorizontalContentAlignment = HorizontalAlignment.Stretch;
             open.Content = line;
+            SwellRow(open, cover, words, 46, 0);
             Children.Add(open);
 
             shuffle = Control(ShuffleIcon, "Shuffle", delegate { run("shuffle"); });
@@ -84,7 +85,6 @@ internal sealed partial class Noteleaf
             DockPanel.SetDock(sound, Dock.Left);
             volume = new Slider { Minimum = 0, Maximum = 100, SmallChange = 5, LargeChange = 10, Margin = new Thickness(4, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
             // The usual groove color is almost the same as the dark sidebar.
-            volume.Resources["NoteleafWell"] = Line;
             AutomationProperties.SetName(volume, "Spotify volume");
             volume.ValueChanged += delegate
             {

@@ -6,6 +6,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using NoteleafMotion;
 
 // Short, interruptible interface motion. Nothing here runs on the live ink path.
 internal sealed partial class Noteleaf
@@ -18,27 +19,31 @@ internal sealed partial class Noteleaf
 
     private static bool MotionEnabled { get { return !motionSuppressed && (motionForced || motionChoice == "On" || motionChoice != "Off" && SystemParameters.ClientAreaAnimation); } }
 
-    // The final value is stored first and the clock is released at the end, so later code can set the property normally.
-    private static void Animate(DependencyObject target, DependencyProperty property, double from, double to, int milliseconds,
-        IEasingFunction easing = null, Action completed = null)
+    private static readonly IEasingFunction EaseOut = MakeEaseOut();
+
+    private static IEasingFunction MakeEaseOut()
     {
-        var animated = (IAnimatable)target;
-        animated.BeginAnimation(property, null);
-        target.SetValue(property, to);
-        if (!MotionEnabled)
-        {
-            if (completed != null) completed();
-            return;
-        }
-        var motion = new DoubleAnimation(from, to, TimeSpan.FromMilliseconds(milliseconds))
-        {
-            EasingFunction = easing ?? new CubicEase { EasingMode = EasingMode.EaseOut }, FillBehavior = FillBehavior.Stop
-        };
-        if (completed != null) motion.Completed += delegate { completed(); };
-        animated.BeginAnimation(property, motion);
+        var curve = new CubicEase { EasingMode = EasingMode.EaseOut };
+        curve.Freeze();
+        return curve;
     }
 
-    private static T MotionTransform<T>(UIElement element) where T : Transform, new()
+    // The final value is stored first and the clock is released at the end, so later code can set the property normally.
+    // Pass where the property is now, and an interrupted movement carries on from there. Springs keep their speed too.
+    internal static void Animate(DependencyObject target, DependencyProperty property, double from, double to, int milliseconds,
+        IEasingFunction easing = null, Action completed = null)
+    {
+        if (MotionEnabled)
+        {
+            Mover.Start(target, property, from, to, milliseconds, easing ?? EaseOut, completed);
+            return;
+        }
+        Mover.Stop(target, property);
+        target.SetValue(property, to);
+        if (completed != null) completed();
+    }
+
+    internal static T MotionTransform<T>(UIElement element) where T : Transform, new()
     {
         var transform = element.RenderTransform as T;
         if (transform != null && !transform.IsFrozen) return transform;
@@ -65,32 +70,22 @@ internal sealed partial class Noteleaf
         bool replacing = lastPopoverAnchor == anchor && unchecked(Environment.TickCount - lastPopoverClosed) < 180;
         lastPopoverAnchor = anchor;
         if (replacing) return;
-        card.RenderTransformOrigin = new Point(.5, placement == PlacementMode.Top ? 1 : 0);
-        popover.Opened += delegate { GrowFromAnchor(card, anchor, placement); };
-        Animate(card, UIElement.OpacityProperty, 0, 1, Ui.Micro);
-        ScaleIn(card, .86, Ui.Snap, Snap);
+        // Windows measures the panel to place it, so it must have its full size until it is open.
+        popover.Opened += delegate
+        {
+            GrowFromAnchor(card, anchor, placement);
+            Animate(card, UIElement.OpacityProperty, 0, 1, Ui.Micro);
+            ScaleIn(card, .86, Ui.Snap, Snap);
+        };
     }
 
     private static void AttachPressMotion(Button button)
     {
-        Action<double> scaleTo = target =>
-        {
-            var content = button.Content as FrameworkElement;
-            // Pens use their transform to show which preset is selected.
-            if (content == null || content.RenderTransform is TranslateTransform) return;
-            var scale = MotionTransform<ScaleTransform>(content);
-            content.RenderTransformOrigin = new Point(.5, .5);
-            if ((double)scale.GetAnimationBaseValue(ScaleTransform.ScaleXProperty) == target) return;
-            // Down is quick, and letting go springs back.
-            int time = target < 1 ? 95 : Ui.Snap;
-            var easing = target < 1 ? null : Snap;
-            Animate(scale, ScaleTransform.ScaleXProperty, scale.ScaleX, target, time, easing);
-            Animate(scale, ScaleTransform.ScaleYProperty, scale.ScaleY, target, time, easing);
-        };
-        button.PreviewMouseLeftButtonDown += delegate { scaleTo(.88); };
-        button.PreviewMouseLeftButtonUp += delegate { scaleTo(1); };
-        button.MouseLeave += delegate { scaleTo(1); };
-        button.LostMouseCapture += delegate { scaleTo(1); };
+        Swell.Content(button, .28);
+        button.PreviewMouseLeftButtonDown += delegate { Swell.Press(button, true); };
+        button.PreviewMouseLeftButtonUp += delegate { Swell.Press(button, false); };
+        button.MouseLeave += delegate { Swell.Press(button, false); };
+        button.LostMouseCapture += delegate { Swell.Press(button, false); };
     }
 
     private void ShowActiveToolMotion()
@@ -103,14 +98,8 @@ internal sealed partial class Noteleaf
             Button button = null;
             if (active == "Shape") button = shapeButton;
             else toolButtons.TryGetValue(active, out button);
-            var content = button == null ? null : button.Content as FrameworkElement;
-            if (!first && content != null)
-            {
-                content.RenderTransformOrigin = new Point(.5, .5);
-                ScaleIn(content, .74, Ui.Snap, Snap);
-            }
+            if (!first && button != null) Swell.Pop(button);
         }
-        LiftPens();
     }
 
     // Theme changes cross-fade from a picture of the old look, so colors never flash and the page itself is not animated.
@@ -134,17 +123,13 @@ internal sealed partial class Noteleaf
 
     private const double PenRaised = 3, PenHover = 9, PenResting = 14;
 
-    private void LiftPens()
+    // Pens stand in a tray. The chosen one is pulled out, and the pointer lifts and enlarges the ones it passes.
+    private static void StandPen(Button button, Swell.Part part)
     {
-        foreach (var entry in penButtons)
-        {
-            var nib = entry.Value.Content as FrameworkElement;
-            if (nib == null) continue;
-            double target = !imageMoveMode && tool == "Pen" && entry.Key == ActivePreset ? PenRaised : entry.Value.IsMouseOver ? PenHover : PenResting;
-            var transform = nib.RenderTransform as TranslateTransform;
-            if (transform == null || transform.IsFrozen) { nib.RenderTransform = new TranslateTransform(0, target); continue; }
-            if ((double)transform.GetAnimationBaseValue(TranslateTransform.YProperty) == target) continue;
-            Animate(transform, TranslateTransform.YProperty, transform.Y, target, Ui.Snap, Snap);
-        }
+        var nib = button.Content as FrameworkElement;
+        if (nib == null) return;
+        double chosen = part.ChosenNow.Value;
+        nib.RenderTransformOrigin = new Point(.5, .25);
+        Swell.Zoom(nib, 1 + .2 * part.Size, 0, PenResting + (PenRaised - PenResting) * chosen + (PenHover - PenResting) * part.Wave * (1 - chosen));
     }
 }

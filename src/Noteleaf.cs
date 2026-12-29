@@ -20,7 +20,7 @@ using Drawing = System.Drawing;
 
 [assembly: AssemblyTitle("Noteleaf")]
 [assembly: AssemblyProduct("Noteleaf")]
-[assembly: AssemblyVersion("5.10.1.0")]
+[assembly: AssemblyVersion("5.13.0.0")]
 
 public sealed class Notebook
 {
@@ -1032,8 +1032,17 @@ internal sealed partial class Noteleaf : Window
             DockPanel.SetDock(keys, Dock.Right);
             row.Children.Add(keys);
         }
-        row.Children.Add(new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
+        var name = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+        row.Children.Add(name);
         item.Content = row;
+        var picture = icon == null ? null : (FrameworkElement)row.Children[0];
+        name.RenderTransformOrigin = new Point(0, .5);
+        if (picture != null) picture.RenderTransformOrigin = new Point(.5, .5);
+        Swell.Add(item, delegate(Swell.Part part)
+        {
+            if (picture != null) Swell.Zoom(picture, 1 + .16 * part.Size);
+            Swell.Zoom(name, 1 + .04 * part.Size, picture == null ? 0 : 2 * part.Size);
+        });
         return item;
     }
 
@@ -1055,7 +1064,15 @@ internal sealed partial class Noteleaf : Window
         protected override void OnPropertyChanged(DependencyPropertyChangedEventArgs e)
         {
             base.OnPropertyChanged(e);
-            if (e.Property == IsOpenProperty && !(bool)e.NewValue && Closing != null) Closing();
+            if (e.Property != IsOpenProperty || (bool)e.NewValue) return;
+            // Windows keeps the closing panel for the length of its fade. It draws back towards its button meanwhile.
+            var scale = Child == null || PopupAnimation == PopupAnimation.None ? null : Child.RenderTransform as ScaleTransform;
+            if (scale != null && !scale.IsFrozen)
+            {
+                Animate(scale, ScaleTransform.ScaleXProperty, scale.ScaleX, .94, Ui.Quick);
+                Animate(scale, ScaleTransform.ScaleYProperty, scale.ScaleY, .94, Ui.Quick);
+            }
+            if (Closing != null) Closing();
         }
     }
 
@@ -1107,10 +1124,11 @@ internal sealed partial class Noteleaf : Window
         content.SetValue(System.Windows.Documents.TextElement.FontFamilyProperty, FontFamily);
         var popup = new PanelPopup
         {
-            PlacementTarget = anchor, Placement = placement, VerticalOffset = placement == PlacementMode.Top ? 9 : -3, HorizontalOffset = -13,
+            PlacementTarget = anchor, Placement = placement, VerticalOffset = placement == PlacementMode.Top ? -6 : placement == PlacementMode.Bottom ? 6 : 0,
+            HorizontalOffset = placement == PlacementMode.Top || placement == PlacementMode.Bottom ? -7 : 0,
             AllowsTransparency = true, StaysOpen = false, PopupAnimation = PopupAnimation.None
         };
-        // The margin leaves room for the shadow; the offsets above take it back so the card sits beside its button.
+        // The margin leaves room for the shadow. Windows places the card itself, so the offsets above are the real gap to its button.
         var card = new Border
         {
             Background = White, BorderBrush = Line, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(Ui.RadiusPanel),
@@ -1197,6 +1215,7 @@ internal sealed partial class Noteleaf : Window
         bool drawing = !imageMoveMode && !spacePan;
         bool penChosen = drawing && tool == "Pen" && penButtons.TryGetValue(preset, out chosen);
         if (drawing && tool == "Shape") chosen = shapeButton;
+        foreach (var button in toolButtons.Values.Concat(penButtons.Values).Concat(new[] { shapeButton })) if (button != null) Swell.Choose(button, button == chosen);
         if (toolGlider != null) toolGlider.Mark(chosen, penChosen ? InkTint((Color)ColorConverter.ConvertFromString(preset.Color)) : null);
         canvas.DefaultDrawingAttributes = PenStyles.Attributes(preset, paperTone);
         canvas.EraserShape = new EllipseStylusShape(EffectiveEraserSize, EffectiveEraserSize);
@@ -1233,6 +1252,7 @@ internal sealed partial class Noteleaf : Window
         var accept = MakeButton("Save", null, "Save name", null);
         accept.IsDefault = true;
         accept.Background = Accent;
+        accept.Template = ButtonTemplate(tactile: true);
         accept.Foreground = OnAccent;
         var cancel = MakeButton("Cancel", null, "Cancel", null);
         cancel.IsCancel = true;
@@ -1905,7 +1925,7 @@ internal sealed partial class Noteleaf : Window
         else if (keys == ModifierKeys.Control && e.Key == Key.B) ToggleSidebar();
         else if (keys == ModifierKeys.Control && e.Key == Key.L) ToggleLibrary();
         else if (keys == ModifierKeys.Control && e.Key == Key.OemComma) ShowSettings("General");
-        else if (keys == ModifierKeys.None && e.Key == Key.Escape && LibraryOpen) CloseLibrary();
+        else if (keys == ModifierKeys.None && e.Key == Key.Escape && LibraryOpen) ReturnFromLibrary();
         else if (LibraryOpen) return;
         else if (current == null) return;
         else if (keys == (ModifierKeys.Control | ModifierKeys.Alt) && e.Key == Key.S) SnipScreen();
@@ -2010,42 +2030,59 @@ internal sealed partial class Noteleaf : Window
         return button;
     }
 
-    private static ControlTemplate ButtonTemplate(Type target = null, double radius = 8)
+    private static readonly Dictionary<string, ControlTemplate> buttonTemplates = new Dictionary<string, ControlTemplate>();
+
+    // Building one of these is slow and most buttons look alike, so each kind is made once. A tactile button gives way as a whole.
+    private static ControlTemplate ButtonTemplate(Type target = null, double radius = 8, bool tactile = false)
+    {
+        target = target ?? typeof(Button);
+        string key = target.Name + radius.ToString(System.Globalization.CultureInfo.InvariantCulture) + tactile;
+        ControlTemplate template;
+        if (!buttonTemplates.TryGetValue(key, out template)) buttonTemplates[key] = template = MakeButtonTemplate(target, radius, tactile);
+        return template;
+    }
+
+    private static FrameworkElementFactory ButtonLayer(string name, double radius, Brush fill)
+    {
+        var layer = new FrameworkElementFactory(typeof(Border), name);
+        layer.SetValue(UIElement.IsHitTestVisibleProperty, false);
+        layer.SetValue(Border.CornerRadiusProperty, new CornerRadius(radius));
+        if (fill != null) layer.SetValue(Border.BackgroundProperty, fill);
+        layer.SetValue(NoteleafMotion.Feel.ShownProperty, 0.0);
+        return layer;
+    }
+
+    private static ControlTemplate MakeButtonTemplate(Type target, double radius, bool tactile)
     {
         var frame = new FrameworkElementFactory(typeof(Border), "Frame");
         frame.SetValue(Border.CornerRadiusProperty, new CornerRadius(radius));
         frame.SetValue(Border.BackgroundProperty, new TemplateBindingExtension(Control.BackgroundProperty));
         frame.SetValue(Border.BorderBrushProperty, new TemplateBindingExtension(Control.BorderBrushProperty));
         frame.SetValue(Border.BorderThicknessProperty, new TemplateBindingExtension(Control.BorderThicknessProperty));
-        frame.SetValue(Border.PaddingProperty, new TemplateBindingExtension(Control.PaddingProperty));
         var presenter = new FrameworkElementFactory(typeof(ContentPresenter));
         presenter.SetValue(ContentPresenter.ContentProperty, new TemplateBindingExtension(ContentControl.ContentProperty));
+        presenter.SetValue(FrameworkElement.MarginProperty, new TemplateBindingExtension(Control.PaddingProperty));
         presenter.SetValue(FrameworkElement.HorizontalAlignmentProperty, new TemplateBindingExtension(Control.HorizontalContentAlignmentProperty));
         presenter.SetValue(FrameworkElement.VerticalAlignmentProperty, new TemplateBindingExtension(Control.VerticalContentAlignmentProperty));
         var layers = new FrameworkElementFactory(typeof(Grid));
-        var state = new FrameworkElementFactory(typeof(Border), "State");
-        state.SetValue(UIElement.IsHitTestVisibleProperty, false);
-        state.SetValue(Border.CornerRadiusProperty, new CornerRadius(radius));
-        state.SetValue(Border.BackgroundProperty, HoverFill);
-        state.SetValue(UIElement.OpacityProperty, 0.0);
-        layers.AppendChild(state);
-        var ring = new FrameworkElementFactory(typeof(Border), "FocusRing");
-        ring.SetValue(UIElement.IsHitTestVisibleProperty, false);
-        ring.SetValue(Border.CornerRadiusProperty, new CornerRadius(radius));
+        layers.AppendChild(ButtonLayer("State", radius, HoverFill));
+        layers.AppendChild(ButtonLayer("Press", radius, HoverFill));
+        var ring = ButtonLayer("FocusRing", radius, null);
+        ring.SetValue(Border.BorderBrushProperty, AccentBorder);
+        ring.SetValue(Border.BorderThicknessProperty, new Thickness(2));
         layers.AppendChild(ring);
         layers.AppendChild(presenter);
         frame.AppendChild(layers);
-        var template = new ControlTemplate(target ?? typeof(Button)) { VisualTree = frame };
+        var template = new ControlTemplate(target) { VisualTree = frame };
         var hover = new Trigger { Property = UIElement.IsMouseOverProperty, Value = true };
-        hover.EnterActions.Add(HoverFade(1, 80));
-        hover.ExitActions.Add(HoverFade(0, 140));
+        hover.Setters.Add(new Setter(NoteleafMotion.Feel.ShownProperty, 1.0, "State"));
         template.Triggers.Add(hover);
         var pressed = new Trigger { Property = ButtonBase.IsPressedProperty, Value = true };
-        pressed.Setters.Add(new Setter(Border.BackgroundProperty, PressFill, "State"));
+        pressed.Setters.Add(new Setter(NoteleafMotion.Feel.ShownProperty, 1.0, "Press"));
+        if (tactile) pressed.Setters.Add(new Setter(NoteleafMotion.Feel.ZoomProperty, .965, "Frame"));
         template.Triggers.Add(pressed);
         var focus = new Trigger { Property = UIElement.IsKeyboardFocusedProperty, Value = true };
-        focus.Setters.Add(new Setter(Border.BorderBrushProperty, AccentBorder, "FocusRing"));
-        focus.Setters.Add(new Setter(Border.BorderThicknessProperty, new Thickness(2), "FocusRing"));
+        focus.Setters.Add(new Setter(NoteleafMotion.Feel.ShownProperty, 1.0, "FocusRing"));
         template.Triggers.Add(focus);
         var disabled = new Trigger { Property = UIElement.IsEnabledProperty, Value = false };
         disabled.Setters.Add(new Setter(UIElement.OpacityProperty, .42, "Frame"));
@@ -2053,21 +2090,22 @@ internal sealed partial class Noteleaf : Window
         return template;
     }
 
-    private static System.Windows.Media.Animation.BeginStoryboard HoverFade(double opacity, int milliseconds)
+    private static readonly Dictionary<string, Geometry> iconShapes = new Dictionary<string, Geometry>();
+
+    private static Geometry IconShape(string path)
     {
-        var fade = new System.Windows.Media.Animation.DoubleAnimation(opacity, TimeSpan.FromMilliseconds(milliseconds));
-        System.Windows.Media.Animation.Storyboard.SetTargetName(fade, "State");
-        System.Windows.Media.Animation.Storyboard.SetTargetProperty(fade, new PropertyPath(UIElement.OpacityProperty));
-        var board = new System.Windows.Media.Animation.Storyboard();
-        board.Children.Add(fade);
-        return new System.Windows.Media.Animation.BeginStoryboard { Storyboard = board };
+        Geometry shape;
+        if (iconShapes.TryGetValue(path, out shape)) return shape;
+        shape = Geometry.Parse(path);
+        if (shape.CanFreeze) shape.Freeze();
+        return iconShapes[path] = shape;
     }
 
     private static System.Windows.Shapes.Path IconGlyph(string geometry, Brush brush, double size)
     {
         return new System.Windows.Shapes.Path
         {
-            Data = Geometry.Parse(geometry), Width = size, Height = size, Stretch = Stretch.Uniform,
+            Data = IconShape(geometry), Width = size, Height = size, Stretch = Stretch.Uniform,
             Stroke = brush, StrokeThickness = 1.45, StrokeStartLineCap = PenLineCap.Round,
             StrokeEndLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round,
             HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center

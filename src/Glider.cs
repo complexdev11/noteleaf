@@ -1,54 +1,37 @@
 using System;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using NoteleafMotion;
 
 // Springs, and the one highlight that glides between choices. Nothing here runs on the live ink path.
 internal sealed partial class Noteleaf
 {
-    // Snap passes its goal slightly and settles. Glide arrives with barely any overshoot.
-    private static readonly IEasingFunction Snap = MakeSpring(7.5, 6.8), Glide = MakeSpring(7.2, 4.8);
+    // Snap passes its goal slightly and settles. Glide arrives with barely any overshoot. Carry never passes it, for large things.
+    internal static readonly IEasingFunction Snap = MakeSpring(790, 41.7), Glide = MakeSpring(775, 46.9), Carry = MakeSpring(480, 43.8);
 
-    private static IEasingFunction MakeSpring(double damping, double speed)
+    private static IEasingFunction MakeSpring(double stiffness, double damping)
     {
-        var spring = new Spring(damping, speed);
+        var spring = new Spring(stiffness, damping);
         spring.Freeze();
         return spring;
-    }
-
-    private sealed class Spring : EasingFunctionBase
-    {
-        private readonly double damping, speed;
-
-        internal Spring(double damping, double speed)
-        {
-            this.damping = damping;
-            this.speed = speed;
-            // This mode uses the curve below as it is.
-            EasingMode = EasingMode.EaseIn;
-        }
-
-        private double At(double time)
-        {
-            return 1 - Math.Exp(-damping * time) * (Math.Cos(speed * time) + damping / speed * Math.Sin(speed * time));
-        }
-
-        protected override double EaseInCore(double time) { return At(time) / At(1); }
-        protected override Freezable CreateInstanceCore() { return new Spring(damping, speed); }
     }
 
     // Holds a list and draws one highlight behind the chosen item. The list keeps its own layout and buttons.
     private sealed class GliderHost : Grid
     {
-        private static readonly DependencyProperty XProperty = Part("X"), YProperty = Part("Y"), WideProperty = Part("Wide"), HighProperty = Part("High");
+        // How far the highlight still is from its item
+        private Smooth x, y, wide, high;
+        private readonly Func<double, bool> step;
         private static readonly DependencyProperty TintProperty = DependencyProperty.Register("Tint", typeof(Color), typeof(GliderHost),
             new FrameworkPropertyMetadata(Colors.Transparent, FrameworkPropertyMetadataOptions.AffectsRender));
         private readonly double radius;
         private Control target;
         private object shownKey;
-        private Rect shown = Rect.Empty;
+        private Rect shown = Rect.Empty, drawn;
         private bool held;
 
         private readonly bool card;
@@ -59,21 +42,38 @@ internal sealed partial class Noteleaf
             this.radius = radius;
             this.card = card;
             Children.Add(list);
+            step = Step;
         }
 
         internal Control Target { get { return target; } }
         internal Rect Goal { get { return shown; } }
-        internal Rect Now { get { return new Rect((double)GetValue(XProperty), (double)GetValue(YProperty), (double)GetValue(WideProperty), (double)GetValue(HighProperty)); } }
-
-        private static DependencyProperty Part(string name)
+        internal Rect Now
         {
-            return DependencyProperty.Register(name, typeof(double), typeof(GliderHost),
-                new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender));
+            get
+            {
+                if (shown.IsEmpty) return new Rect();
+                var item = Live();
+                return new Rect(item.X + x.Value, item.Y + y.Value, Math.Max(0, item.Width + wide.Value), Math.Max(0, item.Height + high.Value));
+            }
+        }
+
+        // Where the item is drawn at this moment. It may be sliding to a new place or growing.
+        private Rect Live()
+        {
+            var area = shown;
+            if (target == null) return area;
+            var shift = target.RenderTransform as TranslateTransform;
+            if (shift != null) area.Offset(shift.X, shift.Y);
+            var part = Swell.PartOf(target);
+            if (part != null && part.Taller > 0) area = new Rect(area.X, area.Y + part.Lag, area.Width, Math.Max(0, area.Height + part.Growing));
+            return area;
         }
 
         internal void Mark(Control item, Color? tint = null)
         {
             target = item;
+            // Rows on their way to a new height take the highlight along.
+            if (item != null && item.Parent is Panel && Swell.PartOf(item) != null) Swell.Watch((Panel)item.Parent, item, InvalidateVisual);
             Color to = tint ?? Colors.Transparent, from = (Color)GetValue(TintProperty);
             if ((Color)GetAnimationBaseValue(TintProperty) != to)
             {
@@ -99,27 +99,38 @@ internal sealed partial class Noteleaf
             var goal = Place();
             if (goal == shown) return result;
             object key = target == null ? null : target.Tag ?? target;
-            bool moving = IsVisible && !shown.IsEmpty && !goal.IsEmpty;
-            // The same item only moves when its list was rearranged, so it keeps pace with the other rows.
-            bool same = Equals(key, shownKey);
+            bool moving = MotionEnabled && IsVisible && !shown.IsEmpty && !goal.IsEmpty;
+            var old = drawn;
+            bool other = !Equals(key, shownKey);
             shown = goal;
             shownKey = key;
-            Go(XProperty, goal.IsEmpty ? 0 : goal.X, moving, same);
-            Go(YProperty, goal.IsEmpty ? 0 : goal.Y, moving, same);
-            Go(WideProperty, goal.IsEmpty ? 0 : goal.Width, moving, same);
-            Go(HighProperty, goal.IsEmpty ? 0 : goal.Height, moving, same);
+            if (!moving) { x.Set(0); y.Set(0); wide.Set(0); high.Set(0); }
+            else if (other)
+            {
+                // The way still to go is measured from where the highlight was drawn last. Its speed carries on.
+                var now = Live();
+                x.Value = old.X - now.X;
+                y.Value = old.Y - now.Y;
+                wide.Value = old.Width - now.Width;
+                high.Value = old.Height - now.Height;
+            }
+            InvalidateVisual();
+            // The same item only moves with its row, so the highlight simply stays on it.
+            if (moving) Frames.Run(step);
             return result;
         }
 
-        private void Go(DependencyProperty part, double to, bool moving, bool same)
+        private bool Step(double seconds)
         {
-            double from = (double)GetValue(part);
-            if (moving && Math.Abs(from - to) > .1) Animate(this, part, from, to, same ? Ui.Quick : Ui.Glide, same ? null : Glide);
-            else
-            {
-                BeginAnimation(part, null);
-                SetValue(part, to);
-            }
+            x.Step(0, 24, seconds);
+            y.Step(0, 24, seconds);
+            wide.Step(0, 24, seconds);
+            high.Step(0, 24, seconds);
+            bool rests = Math.Abs(x.Value) + Math.Abs(y.Value) + Math.Abs(wide.Value) + Math.Abs(high.Value) < .04;
+            if (rests || !MotionEnabled) { x.Set(0); y.Set(0); wide.Set(0); high.Set(0); }
+            InvalidateVisual();
+            var shift = target == null ? null : target.RenderTransform as TranslateTransform;
+            return !rests || shift != null && shift.HasAnimatedProperties;
         }
 
         // Layout positions only, so an item that is still sliding does not pull the highlight along.
@@ -141,7 +152,7 @@ internal sealed partial class Noteleaf
         protected override void OnRender(DrawingContext context)
         {
             base.OnRender(context);
-            var area = Now;
+            var area = drawn = Now;
             if (held || area.Width < 1 || area.Height < 1) return;
             if (card)
             {
@@ -163,21 +174,6 @@ internal sealed partial class Noteleaf
         double high = Math.Max(ink.R, Math.Max(ink.G, ink.B)), low = Math.Min(ink.R, Math.Min(ink.G, ink.B));
         if (high < 90 || (high - low) / high < .25) return null;
         return Color.FromArgb(54, ink.R, ink.G, ink.B);
-    }
-
-    // Cards rise a little under the pointer.
-    private static void LiftOnHover(Button button)
-    {
-        Action<double> lift = to =>
-        {
-            var content = button.Content as FrameworkElement;
-            if (content == null) return;
-            var shift = MotionTransform<TranslateTransform>(content);
-            if ((double)shift.GetAnimationBaseValue(TranslateTransform.YProperty) == to) return;
-            Animate(shift, TranslateTransform.YProperty, shift.Y, to, Ui.Glide, Snap);
-        };
-        button.MouseEnter += delegate { lift(-4); };
-        button.MouseLeave += delegate { lift(0); };
     }
 
     // Panels grow from the control that opened them, wherever the screen edge pushed them.

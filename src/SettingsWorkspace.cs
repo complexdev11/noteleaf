@@ -67,6 +67,7 @@ internal sealed partial class Noteleaf
             shown = page.Name;
             foreach (var row in rows)
             {
+                Swell.Choose(row.Value, row.Key == shown);
                 row.Value.Background = row.Key == shown ? AccentLight : Brushes.Transparent;
                 System.Windows.Automation.AutomationProperties.SetItemStatus(row.Value, row.Key == shown ? "Selected" : "");
             }
@@ -80,7 +81,7 @@ internal sealed partial class Noteleaf
         foreach (var page in pages)
         {
             string name = page.Name;
-            var row = MakeSidebarRow(name, IconGlyph(page.Icon, Muted, 15), delegate { openSettingsPage(name); });
+            var row = MakeSidebarRow(name, IconGlyph(page.Icon, Muted, 15), delegate { openSettingsPage(name); }, null, 32, RowGrowth);
             row.ToolTip = null;
             rows.Add(name, row);
             list.Children.Add(row);

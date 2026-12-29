@@ -238,6 +238,8 @@ internal sealed partial class Noteleaf
         caption.HorizontalAlignment = HorizontalAlignment.Center;
         content.Children.Add(caption);
         tile.Content = content;
+        Swell.Content(tile, .08, 1);
+        Swell.Choose(tile, selected);
         return tile;
     }
 
